@@ -8,4 +8,4 @@
 # also needs the CMAF packager (media/cmaf_packager), which is off by
 # default: build-libmoq turns it on with MOQ_BUILD_CMAF_PACKAGER=ON.
 MOQ5_REPO=https://github.com/openmoq/moq5.git
-MOQ5_REF=6594c13e7b974926f9238718551bafa2a8cd8cb3
+MOQ5_REF=517adcf37b685d5175cd90a8cf729e148b735dba
