@@ -187,6 +187,7 @@ bool MOQOutput::LoadAudioEncoderSettings()
 	size_t extra_size = 0;
 	obs_encoder_get_extra_data(aenc, &extra, &extra_size);
 	audio_init_data = BuildInitData(codec, extra, extra_size);
+	locAudioInitData_.assign(extra, extra + extra_size);
 	audio_codec = BuildCodecString(codec, audio_init_data);
 	audio_track_codec = ResolveTrackCodec(codec);
 
@@ -602,6 +603,8 @@ moq_media_track_t *MOQOutput::CreateAudioTrack(moq_media_sender_t *new_sender)
 
 		tcfg.init_data = moq_cmaf_packager_init_segment(audio_packager.get());
 		tcfg.timescale = moq_cmaf_packager_timescale(audio_packager.get());
+	} else {
+		tcfg.init_data = {locAudioInitData_.data(), locAudioInitData_.size()};
 	}
 
 	moq_media_track_t *new_track = nullptr;
