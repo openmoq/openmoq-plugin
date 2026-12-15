@@ -1012,6 +1012,12 @@ void register_moq_output()
 	info.encoded_packet = [](void *priv_data, struct encoder_packet *packet) {
 		static_cast<MOQOutput *>(priv_data)->Data(packet);
 	};
+	info.get_total_bytes = [](void *priv_data) -> uint64_t {
+		return static_cast<MOQOutput *>(priv_data)->GetTotalBytes();
+	};
+	info.get_connect_time_ms = [](void *priv_data) -> int {
+		return static_cast<MOQOutput *>(priv_data)->GetConnectTime();
+	};
 
 	obs_register_output(&info);
 	blog(LOG_INFO, "[obs-moq] registered output '%s' (protocol MOQ)", info.id);
