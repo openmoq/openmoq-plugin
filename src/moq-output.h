@@ -132,6 +132,7 @@ private:
 	endpoint_config endpoint_conf;
 
 	std::vector<uint8_t> audio_init_data;
+	std::vector<uint8_t> locAudioInitData_;
 	std::string audio_codec;
 	const TrackCodec *audio_track_codec = nullptr;
 
