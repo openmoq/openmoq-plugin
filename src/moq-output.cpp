@@ -211,7 +211,6 @@ bool MOQOutput::LoadEndpointSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease resolved = obs_service_defaults(obs_service_get_type(service));
 	if (!resolved) {
-		obs_output_signal_stop(output, OBS_OUTPUT_ERROR);
 		return false;
 	}
 
@@ -472,7 +471,6 @@ bool MOQOutput::ResolveServiceConfig()
 
 	obs_service_t *service = obs_output_get_service(output);
 	if (!service) {
-		obs_output_signal_stop(output, OBS_OUTPUT_ERROR);
 		return false;
 	}
 
@@ -488,7 +486,6 @@ bool MOQOutput::ResolveServiceConfig()
 	} else {
 		blog(LOG_WARNING, "[obs-moq] no relay URL configured in the service");
 		obs_output_set_last_error(output, obs_module_text("Error.NoURL"));
-		obs_output_signal_stop(output, OBS_OUTPUT_BAD_PATH);
 		return false;
 	}
 
@@ -498,14 +495,15 @@ bool MOQOutput::ResolveServiceConfig()
 	} else {
 		blog(LOG_WARNING, "[obs-moq] no stream key configured in the service");
 		obs_output_set_last_error(output, obs_module_text("Error.NoKey"));
-		obs_output_signal_stop(output, OBS_OUTPUT_BAD_PATH);
 		return false;
 	}
 
 	std::string ns_error;
 	if (!SplitNamespace(ns_error)) {
 		blog(LOG_WARNING, "[obs-moq] invalid namespace '%s': %s", key, ns_error.c_str());
-		obs_output_signal_stop(output, OBS_OUTPUT_BAD_PATH);
+		std::string message{obs_module_text("Error.InvalidNamespace")};
+		message += " (" + ns_error + ")";
+		obs_output_set_last_error(output, message.c_str());
 		return false;
 	}
 
@@ -732,6 +730,11 @@ bool MOQOutput::Start()
 
 	blog(LOG_INFO, "[obs-moq] Start() requested");
 
+	if (!ResolveServiceConfig()) {
+		blog(LOG_WARNING, "[obs-moq] failed to resolve service config");
+		return false;
+	}
+
 	ReleaseExtraVideo();
 
 	const std::vector<std::string> extra_canvas_uuids = read_extra_canvas_uuids(obs_output_get_service(output));
@@ -954,11 +957,6 @@ void MOQOutput::Data(struct encoder_packet *packet)
 void MOQOutput::StartThread()
 {
 	blog(LOG_INFO, "[obs-moq] Starting");
-
-	if (!ResolveServiceConfig()) {
-		blog(LOG_WARNING, "[obs-moq] failed to resolve service config");
-		return;
-	}
 
 	if (!LoadVideoTracks()) {
 		blog(LOG_WARNING, "[obs-moq] failed to configure video tracks");
