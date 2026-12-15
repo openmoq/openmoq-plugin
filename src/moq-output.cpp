@@ -727,11 +727,32 @@ bool MOQOutput::Connect()
 	return true;
 }
 
+void MOQOutput::destroySender()
+{
+	moq_media_sender_t *doomed = nullptr;
+	{
+		std::lock_guard<std::mutex> slock(sender_mutex);
+		doomed = sender;
+		sender = nullptr;
+		audio_track = nullptr;
+		video_tracks.clear();
+	}
+	if (doomed) {
+		moq_media_sender_destroy(doomed);
+	}
+}
+
 bool MOQOutput::Start()
 {
 	std::lock_guard<std::mutex> lock(start_stop_mutex);
 
 	blog(LOG_INFO, "[obs-moq] Start() requested");
+
+	if (start_stop_thread.joinable()) {
+		start_stop_thread.join();
+	}
+	stopping.store(true);
+	destroySender();
 
 	if (!ResolveServiceConfig()) {
 		blog(LOG_WARNING, "[obs-moq] failed to resolve service config");
@@ -795,17 +816,7 @@ void MOQOutput::Stop(bool signal, int code)
 		obs_output_end_data_capture(output);
 	}
 
-	moq_media_sender_t *doomed = nullptr;
-	{
-		std::lock_guard<std::mutex> slock(sender_mutex);
-		doomed = sender;
-		sender = nullptr;
-		audio_track = nullptr;
-		video_tracks.clear();
-	}
-	if (doomed) {
-		moq_media_sender_destroy(doomed);
-	}
+	destroySender();
 
 	audio_packager.reset();
 
