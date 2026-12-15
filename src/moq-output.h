@@ -115,8 +115,8 @@ private:
 	std::mutex sender_mutex;
 	std::thread start_stop_thread;
 
-	std::atomic<size_t> total_bytes_sent;
-	std::atomic<int> connect_time_ms;
+	std::atomic<size_t> total_bytes_sent{0};
+	std::atomic<int> connect_time_ms{0};
 	int64_t start_time_ns = 0;
 
 	int64_t epoch_offset_us = 0;
