@@ -104,6 +104,7 @@ private:
 	void LoadContainerSettings(obs_service_t *service);
 	void ResolveAudioGroupFrames(obs_encoder_t *aenc);
 	bool Connect();
+	void destroySender();
 
 	static void OnReady(void *ctx, moq_media_sender_t *sender);
 	static void OnClosed(void *ctx, moq_media_sender_t *sender, bool is_fatal, uint64_t fatal_code);
