@@ -3,14 +3,19 @@
 #include <string>
 #include <vector>
 
+#include <moq/msf.h>
+
 inline constexpr const char *kSettingSkipTlsVerify = "skip_tls_verify";
 inline constexpr const char *kSettingDraftVersion = "draft_version";
 inline constexpr const char *kSettingContainer = "container";
+inline constexpr const char *kSettingMsfRevision = "msf_revision";
 inline constexpr const char *kSettingExtraCanvases = "extra_canvases";
 inline constexpr const char *kSettingExtraCanvasPrefix = "extra_canvas_";
 
 inline constexpr const char *kContainerLOC = "loc";
 inline constexpr const char *kContainerCMAF = "cmaf";
+
+inline constexpr const char *kMsfRevisionLatest = "latest";
 
 inline std::string ExtraCanvasSettingKey(const std::string &uuid)
 {
@@ -18,6 +23,8 @@ inline std::string ExtraCanvasSettingKey(const std::string &uuid)
 }
 
 std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings);
+
+std::vector<moq_msf_revision_t> SupportedMsfRevisions();
 
 class MOQService {
 public:

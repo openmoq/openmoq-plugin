@@ -107,6 +107,10 @@ cp build/obs-moq.so </path/to/obs-install>/lib/x86_64-linux-gnu/obs-plugins/
 
 A stream key that is not in this form stops the output before it connects, and the OBS log says how to spell it.
 
+### MSF catalog version
+
+**MSF catalog version** picks the MSF revision of the published catalog. **Latest** (the default) publishes the newest revision the libmoq this plugin was built with supports, MSF-02 today. Pick MSF-01 for a player that does not understand MSF-02 yet.
+
 ### Multitrack: publishing additional canvases
 
 The MOQ service settings end with **Additional canvases**, a checkbox for every

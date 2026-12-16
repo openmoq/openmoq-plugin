@@ -29,6 +29,14 @@ void MOQService::Defaults(obs_data_t *settings)
 	obs_data_set_default_bool(settings, kSettingSkipTlsVerify, true);
 	obs_data_set_default_int(settings, kSettingDraftVersion, 0);
 	obs_data_set_default_string(settings, kSettingContainer, kContainerLOC);
+	obs_data_set_default_string(settings, kSettingMsfRevision, kMsfRevisionLatest);
+}
+
+std::vector<moq_msf_revision_t> SupportedMsfRevisions()
+{
+	std::vector<moq_msf_revision_t> revisions(moq_msf_revisions_supported(nullptr, 0));
+	moq_msf_revisions_supported(revisions.data(), revisions.size());
+	return revisions;
 }
 
 std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
@@ -90,6 +98,16 @@ obs_properties_t *MOQService::Properties()
 	obs_property_list_add_string(container, "LOC", kContainerLOC);
 	obs_property_list_add_string(container, "CMAF", kContainerCMAF);
 	obs_property_set_long_description(container, obs_module_text("Service.Container.Desc"));
+
+	obs_property_t *msf_revision = obs_properties_add_list(ppts, kSettingMsfRevision,
+							       obs_module_text("Service.MsfRevision"),
+							       OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING);
+	obs_property_list_add_string(msf_revision, obs_module_text("Service.MsfRevision.Latest"), kMsfRevisionLatest);
+	for (moq_msf_revision_t revision : SupportedMsfRevisions()) {
+		const char *name = moq_msf_revision_name(revision);
+		obs_property_list_add_string(msf_revision, name, name);
+	}
+	obs_property_set_long_description(msf_revision, obs_module_text("Service.MsfRevision.Desc"));
 
 	const std::vector<extra_canvas_entry> canvases = extra_canvas_list();
 	obs_property_t *extra = obs_properties_add_text(ppts, kSettingExtraCanvases,
