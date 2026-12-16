@@ -72,7 +72,7 @@ public:
 	~MOQOutput();
 
 	bool Start();
-	void Stop(bool signal = true);
+	void Stop(bool signal = true, int code = OBS_OUTPUT_SUCCESS);
 	void Data(struct encoder_packet *packet);
 
 	inline size_t GetTotalBytes() { return total_bytes_sent; }

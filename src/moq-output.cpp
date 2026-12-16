@@ -773,7 +773,7 @@ bool MOQOutput::Start()
 	return true;
 }
 
-void MOQOutput::Stop(bool signal)
+void MOQOutput::Stop(bool signal, int code)
 {
 	stopping.store(true);
 
@@ -783,7 +783,9 @@ void MOQOutput::Stop(bool signal)
 
 	bool was_running = running.exchange(false);
 
-	if (was_running) {
+	if (signal) {
+		obs_output_signal_stop(output, code);
+	} else if (was_running) {
 		obs_output_end_data_capture(output);
 	}
 
@@ -802,10 +804,6 @@ void MOQOutput::Stop(bool signal)
 	audio_packager.reset();
 
 	ReleaseExtraVideo();
-
-	if (signal) {
-		obs_output_signal_stop(output, OBS_OUTPUT_SUCCESS);
-	}
 
 	total_bytes_sent.store(0);
 	connect_time_ms.store(0);
@@ -927,8 +925,7 @@ void MOQOutput::SendAudioPacket(struct encoder_packet *packet, bool starts_group
 void MOQOutput::Data(struct encoder_packet *packet)
 {
 	if (!packet) {
-		Stop(false);
-		obs_output_signal_stop(output, OBS_OUTPUT_ENCODE_ERROR);
+		Stop(true, OBS_OUTPUT_ENCODE_ERROR);
 		return;
 	}
 
