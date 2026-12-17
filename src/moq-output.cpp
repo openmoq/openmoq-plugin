@@ -792,9 +792,6 @@ bool MOQOutput::Start()
 					.count();
 	epoch_offset_us = wall_us - (int64_t)(start_time_ns / 1000);
 
-	if (start_stop_thread.joinable())
-		start_stop_thread.join();
-
 	start_stop_thread = std::thread(&MOQOutput::StartThread, this);
 
 	return true;
