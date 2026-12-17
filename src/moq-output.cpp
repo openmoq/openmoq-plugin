@@ -187,6 +187,7 @@ bool MOQOutput::LoadAudioEncoderSettings()
 	size_t extra_size = 0;
 	obs_encoder_get_extra_data(aenc, &extra, &extra_size);
 	audio_init_data = BuildInitData(codec, extra, extra_size);
+	locAudioInitData_.assign(extra, extra + extra_size);
 	audio_codec = BuildCodecString(codec, audio_init_data);
 	audio_track_codec = ResolveTrackCodec(codec);
 
@@ -211,7 +212,6 @@ bool MOQOutput::LoadEndpointSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease resolved = obs_service_defaults(obs_service_get_type(service));
 	if (!resolved) {
-		obs_output_signal_stop(output, OBS_OUTPUT_ERROR);
 		return false;
 	}
 
@@ -472,7 +472,6 @@ bool MOQOutput::ResolveServiceConfig()
 
 	obs_service_t *service = obs_output_get_service(output);
 	if (!service) {
-		obs_output_signal_stop(output, OBS_OUTPUT_ERROR);
 		return false;
 	}
 
@@ -488,7 +487,6 @@ bool MOQOutput::ResolveServiceConfig()
 	} else {
 		blog(LOG_WARNING, "[obs-moq] no relay URL configured in the service");
 		obs_output_set_last_error(output, obs_module_text("Error.NoURL"));
-		obs_output_signal_stop(output, OBS_OUTPUT_BAD_PATH);
 		return false;
 	}
 
@@ -498,14 +496,15 @@ bool MOQOutput::ResolveServiceConfig()
 	} else {
 		blog(LOG_WARNING, "[obs-moq] no stream key configured in the service");
 		obs_output_set_last_error(output, obs_module_text("Error.NoKey"));
-		obs_output_signal_stop(output, OBS_OUTPUT_BAD_PATH);
 		return false;
 	}
 
 	std::string ns_error;
 	if (!SplitNamespace(ns_error)) {
 		blog(LOG_WARNING, "[obs-moq] invalid namespace '%s': %s", key, ns_error.c_str());
-		obs_output_signal_stop(output, OBS_OUTPUT_BAD_PATH);
+		std::string message{obs_module_text("Error.InvalidNamespace")};
+		message += " (" + ns_error + ")";
+		obs_output_set_last_error(output, message.c_str());
 		return false;
 	}
 
@@ -602,6 +601,8 @@ moq_media_track_t *MOQOutput::CreateAudioTrack(moq_media_sender_t *new_sender)
 
 		tcfg.init_data = moq_cmaf_packager_init_segment(audio_packager.get());
 		tcfg.timescale = moq_cmaf_packager_timescale(audio_packager.get());
+	} else {
+		tcfg.init_data = {locAudioInitData_.data(), locAudioInitData_.size()};
 	}
 
 	moq_media_track_t *new_track = nullptr;
@@ -732,6 +733,11 @@ bool MOQOutput::Start()
 
 	blog(LOG_INFO, "[obs-moq] Start() requested");
 
+	if (!ResolveServiceConfig()) {
+		blog(LOG_WARNING, "[obs-moq] failed to resolve service config");
+		return false;
+	}
+
 	ReleaseExtraVideo();
 
 	const std::vector<std::string> extra_canvas_uuids = read_extra_canvas_uuids(obs_output_get_service(output));
@@ -773,7 +779,7 @@ bool MOQOutput::Start()
 	return true;
 }
 
-void MOQOutput::Stop(bool signal)
+void MOQOutput::Stop(bool signal, int code)
 {
 	stopping.store(true);
 
@@ -783,7 +789,9 @@ void MOQOutput::Stop(bool signal)
 
 	bool was_running = running.exchange(false);
 
-	if (was_running) {
+	if (signal) {
+		obs_output_signal_stop(output, code);
+	} else if (was_running) {
 		obs_output_end_data_capture(output);
 	}
 
@@ -802,10 +810,6 @@ void MOQOutput::Stop(bool signal)
 	audio_packager.reset();
 
 	ReleaseExtraVideo();
-
-	if (signal) {
-		obs_output_signal_stop(output, OBS_OUTPUT_SUCCESS);
-	}
 
 	total_bytes_sent.store(0);
 	connect_time_ms.store(0);
@@ -927,8 +931,7 @@ void MOQOutput::SendAudioPacket(struct encoder_packet *packet, bool starts_group
 void MOQOutput::Data(struct encoder_packet *packet)
 {
 	if (!packet) {
-		Stop(false);
-		obs_output_signal_stop(output, OBS_OUTPUT_ENCODE_ERROR);
+		Stop(true, OBS_OUTPUT_ENCODE_ERROR);
 		return;
 	}
 
@@ -957,11 +960,6 @@ void MOQOutput::Data(struct encoder_packet *packet)
 void MOQOutput::StartThread()
 {
 	blog(LOG_INFO, "[obs-moq] Starting");
-
-	if (!ResolveServiceConfig()) {
-		blog(LOG_WARNING, "[obs-moq] failed to resolve service config");
-		return;
-	}
 
 	if (!LoadVideoTracks()) {
 		blog(LOG_WARNING, "[obs-moq] failed to configure video tracks");

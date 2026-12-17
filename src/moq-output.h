@@ -72,7 +72,7 @@ public:
 	~MOQOutput();
 
 	bool Start();
-	void Stop(bool signal = true);
+	void Stop(bool signal = true, int code = OBS_OUTPUT_SUCCESS);
 	void Data(struct encoder_packet *packet);
 
 	inline size_t GetTotalBytes() { return total_bytes_sent; }
@@ -132,6 +132,7 @@ private:
 	endpoint_config endpoint_conf;
 
 	std::vector<uint8_t> audio_init_data;
+	std::vector<uint8_t> locAudioInitData_;
 	std::string audio_codec;
 	const TrackCodec *audio_track_codec = nullptr;
 
