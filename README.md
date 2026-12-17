@@ -109,7 +109,7 @@ A stream key that is not in this form stops the output before it connects, and t
 
 ### MSF catalog version
 
-**MSF catalog version** picks the MSF revision of the published catalog. **Latest** (the default) publishes the newest revision the libmoq this plugin was built with supports, MSF-02 today. Pick MSF-01 for a player that does not understand MSF-02 yet.
+**MSF catalog version** picks the MSF revision of the published catalog. **Latest** (the default) publishes the newest revision the libmoq this plugin was built with supports.
 
 ### Multitrack: publishing additional canvases
 
