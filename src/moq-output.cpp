@@ -810,10 +810,6 @@ void MOQOutput::Stop(bool signal, int code)
 	audio_packager.reset();
 
 	ReleaseExtraVideo();
-
-	total_bytes_sent.store(0);
-	connect_time_ms.store(0);
-	start_time_ns = os_gettime_ns();
 }
 
 static bool ReframeAnnexB(const TrackCodec *video_codec, struct encoder_packet *packet, struct encoder_packet *out)
