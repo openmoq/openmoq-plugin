@@ -55,10 +55,12 @@ for arch in arm64 x86_64; do
     mkdir -p "${arch_build}"
     (
         cd "${arch_build}"
+        # The default trust store reads OPENSSLDIR/cert.pem at run time,
+        # and macOS ships its root certificates in /etc/ssl/cert.pem.
         "${src_dir}/Configure" "darwin64-${arch}-cc" \
             no-shared no-tests no-apps no-docs \
             --prefix="${deps_dir}/prefix-${arch}" \
-            --openssldir="${deps_dir}/prefix-${arch}/ssl" \
+            --openssldir=/etc/ssl \
             "-mmacosx-version-min=${DEPLOYMENT_TARGET}" >/dev/null
         make -j"${jobs}" build_libs >/dev/null
         make install_dev >/dev/null

@@ -11,8 +11,6 @@
 #include <obs-hevc.h>
 
 #include <algorithm>
-#include <filesystem>
-#include <system_error>
 
 #define VIDEO_TIMESCALE 1000000u
 #define MOQ_HANDSHAKE_TIMEOUT_US 5000000ull
@@ -27,7 +25,6 @@
 
 static constexpr size_t kMainEncoderIdx = 0;
 static constexpr size_t kFirstExtraEncoderIdx = 1;
-constexpr char kSystemCABundle[] = "/etc/ssl/cert.pem";
 
 MOQOutput::MOQOutput(obs_data_t *settings, obs_output_t *output) : output(output)
 {
@@ -664,11 +661,6 @@ bool MOQOutput::Connect()
 	ecfg.url.data = (const uint8_t *)url.c_str();
 	ecfg.url.len = url.size();
 	ecfg.insecure_skip_verify = endpoint_conf.skip_tls_verify;
-	std::error_code ec;
-	if (!endpoint_conf.skip_tls_verify && std::filesystem::exists(kSystemCABundle, ec)) {
-		ecfg.ca_file.data = reinterpret_cast<const uint8_t *>(kSystemCABundle);
-		ecfg.ca_file.len = sizeof(kSystemCABundle) - 1;
-	}
 	ecfg.handshake_timeout_us = MOQ_HANDSHAKE_TIMEOUT_US;
 
 	ecfg.versions.struct_size = sizeof(ecfg.versions);
