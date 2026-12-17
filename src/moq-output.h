@@ -13,6 +13,7 @@
 #include <moq/wire.h>
 #include <moq/rcbuf.h>
 #include <moq/media_object.h>
+#include <moq/msf.h>
 #include <moq/media_sender.h>
 #include <moq/cmaf_packager.h>
 
@@ -146,6 +147,7 @@ private:
 	moq_media_track_t *audio_track = nullptr;
 
 	bool cmaf_enabled = false;
+	moq_msf_revision_t msf_revision{};
 
 	uint32_t audio_group_frames = 0;
 	uint32_t audio_group_sent = 0;
