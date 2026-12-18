@@ -1,6 +1,7 @@
 #include "extra-canvas.h"
 
-static bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
+namespace {
+bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
 {
 	auto *entries = static_cast<std::vector<extra_canvas_entry> *>(param);
 
@@ -23,6 +24,7 @@ static bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
 
 	return true;
 }
+} // namespace
 
 std::vector<extra_canvas_entry> extra_canvas_list()
 {

@@ -48,6 +48,7 @@ target_sources(
     src/moq-output.h
     src/codec.h
     src/codec-signaling.h
+    src/moq-cmaf.cpp
     src/moq-cmaf.h
     src/moq-service.cpp
     src/moq-service.h

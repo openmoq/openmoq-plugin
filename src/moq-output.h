@@ -76,9 +76,9 @@ public:
 	void Stop(bool signal = true, int code = OBS_OUTPUT_SUCCESS);
 	void Data(struct encoder_packet *packet);
 
-	inline size_t GetTotalBytes() { return total_bytes_sent; }
+	size_t GetTotalBytes() { return total_bytes_sent; }
 
-	inline int GetConnectTime() { return connect_time_ms; }
+	int GetConnectTime() { return connect_time_ms; }
 
 private:
 	void StartThread();

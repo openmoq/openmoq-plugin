@@ -44,12 +44,13 @@ MOQOutput::~MOQOutput()
 
 constexpr size_t kMaxNamespaceFields = 32;
 
-static bool IsNamespaceLiteral(int c)
+namespace {
+bool IsNamespaceLiteral(int c)
 {
 	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
 }
 
-static int NamespaceHexDigit(int c)
+int NamespaceHexDigit(int c)
 {
 	if (c >= '0' && c <= '9') {
 		return c - '0';
@@ -60,7 +61,7 @@ static int NamespaceHexDigit(int c)
 	return -1;
 }
 
-static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
+bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 {
 	char msg[64] = {};
 	size_t in = 0;
@@ -102,6 +103,7 @@ static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 	len = out;
 	return true;
 }
+} // namespace
 
 bool MOQOutput::SplitNamespace(std::string &error)
 {
@@ -312,7 +314,8 @@ bool MOQOutput::InitCMAFAudioPackager()
 	return true;
 }
 
-static std::vector<std::string> read_extra_canvas_uuids(obs_service_t *service)
+namespace {
+std::vector<std::string> read_extra_canvas_uuids(obs_service_t *service)
 {
 	std::vector<std::string> uuids;
 	if (!service) {
@@ -334,6 +337,7 @@ static std::vector<std::string> read_extra_canvas_uuids(obs_service_t *service)
 	uuids.insert(uuids.end(), unavailable.begin(), unavailable.end());
 	return uuids;
 }
+} // namespace
 
 bool MOQOutput::SetupExtraVideo(const std::vector<std::string> &canvas_uuids)
 {
@@ -431,14 +435,15 @@ obs_encoder_group_t *MOQOutput::CreateEncoderGroup()
 	return group;
 }
 
-static std::string video_track_name(size_t encoder_idx, const video_config &conf)
+namespace {
+std::string video_track_name(size_t encoder_idx, const video_config &conf)
 {
 	const std::string role = encoder_idx == kMainEncoderIdx ? "video_main_"
 								: "video_extra" + std::to_string(encoder_idx) + "_";
 	return role + std::to_string(conf.video_width) + "x" + std::to_string(conf.video_height);
 }
 
-static void log_video_track(const MOQVideoTrack &vt)
+void log_video_track(const MOQVideoTrack &vt)
 {
 	char alt_group_str[16] = "none";
 	if (vt.has_alt_group) {
@@ -449,6 +454,7 @@ static void log_video_track(const MOQVideoTrack &vt)
 	     vt.name.c_str(), vt.encoder_idx, vt.conf.video_width, vt.conf.video_height, alt_group_str,
 	     vt.label.c_str());
 }
+} // namespace
 
 bool MOQOutput::AddVideoTrack(size_t encoder_idx, bool multitrack, const std::string &label)
 {
@@ -856,7 +862,8 @@ void MOQOutput::Stop(bool signal, int code)
 	ReleaseExtraVideo();
 }
 
-static bool ReframeAnnexB(const TrackCodec *video_codec, struct encoder_packet *packet, struct encoder_packet *out)
+namespace {
+bool ReframeAnnexB(const TrackCodec *video_codec, struct encoder_packet *packet, struct encoder_packet *out)
 {
 	if (packet->type != OBS_ENCODER_VIDEO) {
 		return false;
@@ -877,6 +884,7 @@ static bool ReframeAnnexB(const TrackCodec *video_codec, struct encoder_packet *
 
 	return true;
 }
+} // namespace
 
 void MOQOutput::WriteMediaObject(moq_media_track_t *track, struct encoder_packet *packet, const uint8_t *data,
 				 size_t size, bool is_sync, bool starts_group, bool ends_group)

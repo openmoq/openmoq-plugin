@@ -62,7 +62,8 @@ std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
 	return uuids;
 }
 
-static bool add_unavailable_extra_canvases(obs_properties_t *props, obs_property_t *, obs_data_t *settings)
+namespace {
+bool add_unavailable_extra_canvases(obs_properties_t *props, obs_property_t *, obs_data_t *settings)
 {
 	bool added = false;
 	for (const std::string &uuid : UnavailableExtraCanvases(settings)) {
@@ -75,6 +76,7 @@ static bool add_unavailable_extra_canvases(obs_properties_t *props, obs_property
 	}
 	return added;
 }
+} // namespace
 
 obs_properties_t *MOQService::Properties()
 {
@@ -131,11 +133,13 @@ obs_properties_t *MOQService::Properties()
 	return ppts;
 }
 
-static void disable_bframes(obs_data_t *video_settings)
+namespace {
+void disable_bframes(obs_data_t *video_settings)
 {
 	obs_data_set_int(video_settings, "bf", 0);
 	obs_data_set_bool(video_settings, "bframes", false);
 }
+} // namespace
 
 // todo: validate if we need custom encoder settings
 void MOQService::ApplyEncoderSettings(obs_data_t *video_settings, obs_data_t *audio_settings)
