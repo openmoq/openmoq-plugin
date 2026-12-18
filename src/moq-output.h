@@ -44,7 +44,7 @@ struct audio_config {
 
 struct endpoint_config {
 	bool skip_tls_verify = false;
-	moq_version_t draft_version = (moq_version_t)0; // 0 : negotiate automatically
+	moq_version_t draft_version = static_cast<moq_version_t>(0); // 0 : negotiate automatically
 };
 
 struct MOQVideoTrack {

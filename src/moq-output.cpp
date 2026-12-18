@@ -67,7 +67,7 @@ static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 	size_t out = 0;
 
 	while (in < len) {
-		int c = (unsigned char)field[in];
+		int c = static_cast<unsigned char>(field[in]);
 
 		if (IsNamespaceLiteral(c)) {
 			field[out++] = field[in++];
@@ -83,8 +83,8 @@ static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 			return false;
 		}
 
-		int hi = in + 1 < len ? NamespaceHexDigit((unsigned char)field[in + 1]) : -1;
-		int lo = hi < 0 || in + 2 >= len ? -1 : NamespaceHexDigit((unsigned char)field[in + 2]);
+		int hi = in + 1 < len ? NamespaceHexDigit(static_cast<unsigned char>(field[in + 1])) : -1;
+		int lo = hi < 0 || in + 2 >= len ? -1 : NamespaceHexDigit(static_cast<unsigned char>(field[in + 2]));
 		if (lo < 0) {
 			error = "'.' must be followed by two lowercase hex digits";
 			return false;
@@ -96,7 +96,7 @@ static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 			error = msg;
 			return false;
 		}
-		field[out++] = (char)c;
+		field[out++] = static_cast<char>(c);
 		in += 3;
 	}
 	len = out;
@@ -120,7 +120,7 @@ bool MOQOutput::SplitNamespace(std::string &error)
 				if (!DecodeNamespaceField(base + start, len, error)) {
 					return false;
 				}
-				ns_bytes.push_back({(const uint8_t *)(base + start), len});
+				ns_bytes.push_back({reinterpret_cast<const uint8_t *>(base + start), len});
 			}
 			start = i + 1;
 		}
@@ -144,8 +144,8 @@ bool MOQOutput::LoadVideoEncoderSettings(MOQVideoTrack &vt)
 	}
 
 	OBSDataAutoRelease settings = obs_encoder_get_settings(venc);
-	vt.conf.bitrate = (uint64_t)obs_data_get_int(settings, "bitrate") * 1000;
-	vt.conf.keyint_sec = (uint32_t)obs_data_get_int(settings, "keyint_sec");
+	vt.conf.bitrate = static_cast<uint64_t>(obs_data_get_int(settings, "bitrate")) * 1000;
+	vt.conf.keyint_sec = static_cast<uint32_t>(obs_data_get_int(settings, "keyint_sec"));
 
 	const char *codec = obs_encoder_get_codec(venc);
 	vt.conf.video_width = obs_encoder_get_width(venc);
@@ -179,10 +179,10 @@ bool MOQOutput::LoadAudioEncoderSettings()
 	}
 
 	OBSDataAutoRelease settings = obs_encoder_get_settings(aenc);
-	audio_conf.bitrate = (uint64_t)obs_data_get_int(settings, "bitrate") * 1000;
+	audio_conf.bitrate = static_cast<uint64_t>(obs_data_get_int(settings, "bitrate")) * 1000;
 	audio_t *audio = obs_encoder_audio(aenc);
 	audio_conf.samplerate = obs_encoder_get_sample_rate(aenc);
-	audio_conf.channel_count = (uint32_t)audio_output_get_channels(audio);
+	audio_conf.channel_count = static_cast<uint32_t>(audio_output_get_channels(audio));
 	audio_conf.channels = std::to_string(audio_conf.channel_count);
 
 	const char *codec = obs_encoder_get_codec(aenc);
@@ -203,13 +203,13 @@ bool MOQOutput::LoadAudioEncoderSettings()
 void MOQOutput::ResolveAudioGroupFrames(obs_encoder_t *aenc)
 {
 	const size_t frame_size = obs_encoder_get_frame_size(aenc);
-	audio_conf.frame_size = (uint32_t)frame_size;
+	audio_conf.frame_size = static_cast<uint32_t>(frame_size);
 	const uint32_t keyint_sec = video_tracks.empty() ? 0 : video_tracks.front().conf.keyint_sec;
 	const uint64_t group_sec = keyint_sec ? keyint_sec : kAudioGroupDefaultSec;
 	audio_group_frames = 1;
 	if (frame_size > 0 && audio_conf.samplerate > 0) {
-		audio_group_frames = (uint32_t)std::clamp<uint64_t>(
-			(group_sec * audio_conf.samplerate + frame_size / 2) / frame_size, 1, kAudioGroupFramesMax);
+		audio_group_frames = static_cast<uint32_t>(std::clamp<uint64_t>(
+			(group_sec * audio_conf.samplerate + frame_size / 2) / frame_size, 1, kAudioGroupFramesMax));
 	}
 }
 
@@ -224,7 +224,7 @@ bool MOQOutput::LoadEndpointSettings(obs_service_t *service)
 	obs_data_apply(resolved, settings);
 
 	endpoint_conf.skip_tls_verify = obs_data_get_bool(resolved, kSettingSkipTlsVerify);
-	endpoint_conf.draft_version = (moq_version_t)obs_data_get_int(resolved, kSettingDraftVersion);
+	endpoint_conf.draft_version = static_cast<moq_version_t>(obs_data_get_int(resolved, kSettingDraftVersion));
 
 	return true;
 }
@@ -264,8 +264,9 @@ bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
 	cfg.source_timebase_den = vt.conf.fps_num;
 	cfg.rebase_timestamps = true;
 
-	vt.sample_duration =
-		vt.conf.fps_num ? (uint32_t)((uint64_t)kCMAFVideoTimescale * vt.conf.fps_den / vt.conf.fps_num) : 0;
+	vt.sample_duration = vt.conf.fps_num ? static_cast<uint32_t>(static_cast<uint64_t>(kCMAFVideoTimescale) *
+								     vt.conf.fps_den / vt.conf.fps_num)
+					     : 0;
 	if (vt.sample_duration == 0) {
 		vt.sample_duration = 1;
 	}
@@ -386,8 +387,9 @@ bool MOQOutput::SetupExtraVideo(const std::vector<std::string> &canvas_uuids)
 		obs_output_set_video_encoder2(output, extra_encoders[i], encoder_idx);
 
 		blog(LOG_INFO, "[obs-moq] extra canvas %ux%u @ %.3f fps attached to encoder slot %zu (cloned '%s')",
-		     canvases[i].width, canvases[i].height, (double)canvases[i].fps_num / (double)canvases[i].fps_den,
-		     encoder_idx, enc_id);
+		     canvases[i].width, canvases[i].height,
+		     static_cast<double>(canvases[i].fps_num) / static_cast<double>(canvases[i].fps_den), encoder_idx,
+		     enc_id);
 	}
 	return true;
 }
@@ -460,7 +462,7 @@ bool MOQOutput::AddVideoTrack(size_t encoder_idx, bool multitrack, const std::st
 	if (multitrack) {
 		vt.name = video_track_name(encoder_idx, vt.conf);
 		vt.has_alt_group = true;
-		vt.alt_group = (int)encoder_idx + 1;
+		vt.alt_group = static_cast<int>(encoder_idx) + 1;
 		vt.label = label;
 	} else {
 		vt.name = "video";
@@ -543,10 +545,10 @@ moq_media_track_t *MOQOutput::CreateVideoTrack(MOQVideoTrack &vt, moq_media_send
 {
 	moq_media_track_cfg_t tcfg = {};
 	moq_media_track_cfg_init(&tcfg);
-	tcfg.name = {(const uint8_t *)vt.name.c_str(), vt.name.size()};
+	tcfg.name = {reinterpret_cast<const uint8_t *>(vt.name.c_str()), vt.name.size()};
 	tcfg.media_type = MOQ_MEDIA_TYPE_VIDEO;
 	tcfg.packaging = cmaf_enabled ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
-	tcfg.codec = {(const uint8_t *)vt.codec.c_str(), vt.codec.size()};
+	tcfg.codec = {reinterpret_cast<const uint8_t *>(vt.codec.c_str()), vt.codec.size()};
 
 	if (cmaf_enabled) {
 		if (!InitCMAFVideoPackager(vt)) {
@@ -569,7 +571,7 @@ moq_media_track_t *MOQOutput::CreateVideoTrack(MOQVideoTrack &vt, moq_media_send
 	tcfg.alt_group = vt.alt_group;
 	if (!vt.label.empty()) {
 		tcfg.has_label = true;
-		tcfg.label = {(const uint8_t *)vt.label.c_str(), vt.label.size()};
+		tcfg.label = {reinterpret_cast<const uint8_t *>(vt.label.c_str()), vt.label.size()};
 	}
 	tcfg.has_publisher_priority = true;
 	tcfg.publisher_priority = kVideoPublisherPriority;
@@ -614,12 +616,13 @@ moq_media_track_t *MOQOutput::CreateAudioTrack(moq_media_sender_t *new_sender)
 {
 	moq_media_track_cfg_t tcfg = {};
 	moq_media_track_cfg_init(&tcfg);
-	tcfg.name = {(const uint8_t *)"audio", 5};
+	tcfg.name = {reinterpret_cast<const uint8_t *>("audio"), 5};
 	tcfg.media_type = MOQ_MEDIA_TYPE_AUDIO;
 	tcfg.packaging = cmaf_enabled ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
-	tcfg.codec = {(const uint8_t *)audio_codec.c_str(), audio_codec.size()};
+	tcfg.codec = {reinterpret_cast<const uint8_t *>(audio_codec.c_str()), audio_codec.size()};
 	tcfg.samplerate = audio_conf.samplerate;
-	tcfg.channel_config = {(const uint8_t *)audio_conf.channels.c_str(), audio_conf.channels.size()};
+	tcfg.channel_config = {reinterpret_cast<const uint8_t *>(audio_conf.channels.c_str()),
+			       audio_conf.channels.size()};
 	tcfg.bitrate = audio_conf.bitrate;
 	tcfg.has_publisher_priority = true;
 	tcfg.publisher_priority = kAudioPublisherPriority;
@@ -652,7 +655,7 @@ void MOQOutput::OnReady(void *ctx, moq_media_sender_t *sender)
 		return;
 	}
 
-	self->connect_time_ms.store((int)((os_gettime_ns() - self->start_time_ns) / 1000000.0));
+	self->connect_time_ms.store(static_cast<int>((os_gettime_ns() - self->start_time_ns) / 1000000.0));
 	obs_encoder_group_t *group = self->CreateEncoderGroup();
 	if (!obs_output_begin_data_capture(self->output, 0)) {
 		obs_encoder_group_destroy(group);
@@ -688,7 +691,7 @@ bool MOQOutput::Connect()
 {
 	moq_endpoint_cfg_t ecfg = {};
 	moq_endpoint_cfg_init_sized(&ecfg, sizeof(ecfg));
-	ecfg.url.data = (const uint8_t *)url.c_str();
+	ecfg.url.data = reinterpret_cast<const uint8_t *>(url.c_str());
 	ecfg.url.len = url.size();
 	ecfg.insecure_skip_verify = endpoint_conf.skip_tls_verify;
 	ecfg.handshake_timeout_us = kMOQHandshakeTimeoutUs;
@@ -719,7 +722,7 @@ bool MOQOutput::Connect()
 	moq_media_sender_t *media_sender = nullptr;
 	moq_result_t create_result = moq_media_sender_create(&scfg, &media_sender);
 	if (create_result != MOQ_OK) {
-		blog(LOG_WARNING, "[obs-moq] moq_media_sender_create failed: %d", (int)create_result);
+		blog(LOG_WARNING, "[obs-moq] moq_media_sender_create failed: %d", static_cast<int>(create_result));
 		const char *error = (create_result == MOQ_ERR_UNSUPPORTED && endpoint_conf.draft_version)
 					    ? "Error.UnsupportedVersion"
 					    : "Error.Connect";
@@ -822,7 +825,7 @@ bool MOQOutput::Start()
 	const int64_t wall_us = std::chrono::duration_cast<std::chrono::microseconds>(
 					std::chrono::system_clock::now().time_since_epoch())
 					.count();
-	epoch_offset_us = wall_us - (int64_t)(start_time_ns / 1000);
+	epoch_offset_us = wall_us - static_cast<int64_t>(start_time_ns / 1000);
 
 	start_stop_thread = std::thread(&MOQOutput::StartThread, this);
 
@@ -887,8 +890,10 @@ void MOQOutput::WriteMediaObject(moq_media_track_t *track, struct encoder_packet
 	}
 
 	// OBS advances pts/dts by timebase_num per frame, so they are already in 1/timebase_den units.
-	const uint64_t pts_usec = util_mul_div64((uint64_t)packet->pts, 1000000ull, (uint64_t)packet->timebase_den);
-	const uint64_t dts_usec = util_mul_div64((uint64_t)packet->dts, 1000000ull, (uint64_t)packet->timebase_den);
+	const uint64_t pts_usec = util_mul_div64(static_cast<uint64_t>(packet->pts), 1000000ull,
+						 static_cast<uint64_t>(packet->timebase_den));
+	const uint64_t dts_usec = util_mul_div64(static_cast<uint64_t>(packet->dts), 1000000ull,
+						 static_cast<uint64_t>(packet->timebase_den));
 
 	moq_media_send_object_t obj = {};
 	obj.struct_size = sizeof(obj);
@@ -900,10 +905,10 @@ void MOQOutput::WriteMediaObject(moq_media_track_t *track, struct encoder_packet
 	obj.presentation_time_us = pts_usec;
 	obj.decode_time_us = dts_usec;
 
-	const int64_t capture_us = (int64_t)packet->sys_dts_usec + epoch_offset_us;
-	if (epoch_offset_us > 0 && capture_us > 0 && (uint64_t)capture_us <= MOQ_QUIC_VARINT_MAX) {
+	const int64_t capture_us = static_cast<int64_t>(packet->sys_dts_usec) + epoch_offset_us;
+	if (epoch_offset_us > 0 && capture_us > 0 && static_cast<uint64_t>(capture_us) <= MOQ_QUIC_VARINT_MAX) {
 		obj.has_capture_time = true;
-		obj.capture_time_us = (uint64_t)capture_us;
+		obj.capture_time_us = static_cast<uint64_t>(capture_us);
 	}
 
 	if (cmaf_enabled && starts_group) {

@@ -54,7 +54,7 @@ inline std::string BuildCodecString(const char *codec, const std::vector<uint8_t
 	uint8_t buf[64] = {};
 	size_t need = 0;
 	if (moq_codec_string_format(&cfg, buf, sizeof(buf), &need) == MOQ_OK) {
-		return std::string((const char *)buf, need);
+		return std::string(reinterpret_cast<const char *>(buf), need);
 	}
 
 	return {};

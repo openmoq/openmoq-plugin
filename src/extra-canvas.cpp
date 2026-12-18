@@ -2,7 +2,7 @@
 
 static bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
 {
-	auto *entries = (std::vector<extra_canvas_entry> *)param;
+	auto *entries = static_cast<std::vector<extra_canvas_entry> *>(param);
 
 	const uint32_t flags = obs_canvas_get_flags(canvas);
 	if (flags & MAIN) {

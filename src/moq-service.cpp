@@ -243,7 +243,8 @@ void register_moq_service()
 		return static_cast<MOQService *>(priv_data)->CanTryToConnect();
 	};
 	info.get_connect_info = [](void *priv_data, uint32_t type) -> const char * {
-		return static_cast<MOQService *>(priv_data)->GetConnectInfo((enum obs_service_connect_info)type);
+		return static_cast<MOQService *>(priv_data)->GetConnectInfo(
+			static_cast<obs_service_connect_info>(type));
 	};
 
 	obs_register_service(&info);
