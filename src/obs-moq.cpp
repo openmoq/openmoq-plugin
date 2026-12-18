@@ -16,8 +16,8 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
-#include "moq-output.h"
-#include "moq-service.h"
+#include "MOQOutput.hpp"
+#include "MOQService.hpp"
 
 #include <obs-module.h>
 

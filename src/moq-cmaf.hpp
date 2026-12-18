@@ -1,7 +1,7 @@
 #pragma once
 
-#include "codec.h"
-#include "moq-output.h"
+#include "MOQOutput.hpp"
+#include "codec.hpp"
 
 #include <obs-module.h>
 

@@ -1,6 +1,6 @@
-#include "moq-service.h"
+#include "MOQService.hpp"
 
-#include "extra-canvas.h"
+#include "extra-canvas.hpp"
 
 #include <obs.hpp>
 

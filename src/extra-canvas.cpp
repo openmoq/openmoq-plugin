@@ -1,4 +1,4 @@
-#include "extra-canvas.h"
+#include "extra-canvas.hpp"
 
 namespace {
 bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)

@@ -44,16 +44,16 @@ target_sources(
   ${CMAKE_PROJECT_NAME}
   PRIVATE
     src/obs-moq.cpp
-    src/moq-output.cpp
-    src/moq-output.h
-    src/codec.h
-    src/codec-signaling.h
+    src/MOQOutput.cpp
+    src/MOQOutput.hpp
+    src/codec.hpp
+    src/codec-signaling.hpp
     src/moq-cmaf.cpp
-    src/moq-cmaf.h
-    src/moq-service.cpp
-    src/moq-service.h
+    src/moq-cmaf.hpp
+    src/MOQService.cpp
+    src/MOQService.hpp
     src/extra-canvas.cpp
-    src/extra-canvas.h
+    src/extra-canvas.hpp
 )
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
