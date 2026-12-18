@@ -1,5 +1,7 @@
 #include "moq-cmaf.h"
 
+#include <array>
+
 CMAFPackagerPtr create_packager(const moq_cmaf_packager_cfg_t *cfg, const char *codec)
 {
 	moq_cmaf_packager_t *packager = nullptr;
@@ -38,7 +40,7 @@ size_t find_start_code(const uint8_t *data, size_t size, size_t from)
 
 bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, size_t size, std::vector<uint8_t> &out)
 {
-	constexpr uint8_t kStartCode[] = {0, 0, 0, 1};
+	constexpr std::array<uint8_t, 4> kStartCode{0, 0, 0, 1};
 	bool found = false;
 
 	for (int pass = 0; pass < 2; pass++) {
@@ -55,7 +57,7 @@ bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, size_t s
 			if (pass == 0) {
 				found = found || is_ps;
 			} else if (!is_ps && end > nal) {
-				out.insert(out.end(), kStartCode, kStartCode + sizeof(kStartCode));
+				out.insert(out.end(), kStartCode.begin(), kStartCode.end());
 				out.insert(out.end(), data + nal, data + end);
 			}
 			pos = next;

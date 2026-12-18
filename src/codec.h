@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <cstring>
+#include <string_view>
 
 #include <moq/cmaf_packager.h>
 #include <moq/codec_signaling.h>
@@ -67,19 +67,20 @@ inline const TrackCodec *ResolveTrackCodec(const char *codec)
 	if (!codec) {
 		return nullptr;
 	}
-	if (strcmp(codec, "h264") == 0) {
+	const std::string_view codec_name{codec};
+	if (codec_name == "h264") {
 		return &kCodecH264;
 	}
-	if (strcmp(codec, "hevc") == 0) {
+	if (codec_name == "hevc") {
 		return &kCodecH265;
 	}
-	if (strcmp(codec, "av1") == 0) {
+	if (codec_name == "av1") {
 		return &kCodecAv1;
 	}
-	if (strcmp(codec, "aac") == 0) {
+	if (codec_name == "aac") {
 		return &kCodecAac;
 	}
-	if (strcmp(codec, "opus") == 0) {
+	if (codec_name == "opus") {
 		return &kCodecOpus;
 	}
 	return nullptr;

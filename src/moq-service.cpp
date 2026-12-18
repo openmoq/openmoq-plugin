@@ -2,8 +2,8 @@
 #include "extra-canvas.h"
 
 #include <algorithm>
-#include <cstring>
 #include <obs.hpp>
+#include <string_view>
 #include <vector>
 
 #include <moq/session.h>
@@ -49,14 +49,15 @@ std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
 	}
 
 	std::vector<std::string> uuids;
-	const size_t prefix_len = strlen(kSettingExtraCanvasPrefix);
+	const std::string_view prefix{kSettingExtraCanvasPrefix};
 	for (obs_data_item_t *item = obs_data_first(settings); item; obs_data_item_next(&item)) {
-		const char *name = obs_data_item_get_name(item);
-		if (strncmp(name, kSettingExtraCanvasPrefix, prefix_len) != 0 || !obs_data_item_get_bool(item)) {
+		const std::string_view name{obs_data_item_get_name(item)};
+		if (name.substr(0, prefix.size()) != prefix || !obs_data_item_get_bool(item)) {
 			continue;
 		}
-		if (std::find(registered.begin(), registered.end(), name + prefix_len) == registered.end()) {
-			uuids.push_back(name + prefix_len);
+		const std::string_view uuid{name.substr(prefix.size())};
+		if (std::find(registered.begin(), registered.end(), uuid) == registered.end()) {
+			uuids.emplace_back(uuid);
 		}
 	}
 	return uuids;
@@ -167,12 +168,13 @@ bool MOQService::Initialize(obs_output_t *output)
 	OBSDataAutoRelease overrides = obs_data_create();
 	disable_bframes(overrides);
 
-	if (strcmp(enc_id, "obs_x264") == 0) {
+	const std::string_view encoder_id{enc_id};
+	if (encoder_id == "obs_x264") {
 		obs_data_set_string(overrides, "tune", "zerolatency");
 	}
 
-	constexpr char kVTEncoderIdPrefix[] = "com.apple.videotoolbox.videoencoder.";
-	if (strncmp(enc_id, kVTEncoderIdPrefix, sizeof(kVTEncoderIdPrefix) - 1) == 0) {
+	constexpr std::string_view kVTEncoderIdPrefix{"com.apple.videotoolbox.videoencoder."};
+	if (encoder_id.substr(0, kVTEncoderIdPrefix.size()) == kVTEncoderIdPrefix) {
 		obs_data_set_bool(overrides, "low_latency", true);
 	}
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -51,10 +52,10 @@ inline std::string BuildCodecString(const char *codec, const std::vector<uint8_t
 	cfg.mp4_object_type_indication = tc->object_type_indication;
 	cfg.decoder_config = {init_data.data(), init_data.size()};
 
-	uint8_t buf[64] = {};
+	std::array<uint8_t, 64> buf{};
 	size_t need = 0;
-	if (moq_codec_string_format(&cfg, buf, sizeof(buf), &need) == MOQ_OK) {
-		return std::string(reinterpret_cast<const char *>(buf), need);
+	if (moq_codec_string_format(&cfg, buf.data(), buf.size(), &need) == MOQ_OK) {
+		return std::string(reinterpret_cast<const char *>(buf.data()), need);
 	}
 
 	return {};

@@ -11,6 +11,8 @@
 #include <obs-hevc.h>
 
 #include <algorithm>
+#include <array>
+#include <string_view>
 
 constexpr uint32_t kVideoTimescale = 1000000;
 constexpr uint64_t kMOQHandshakeTimeoutUs = 5000000;
@@ -63,7 +65,7 @@ int NamespaceHexDigit(int c)
 
 bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 {
-	char msg[64] = {};
+	std::array<char, 64> msg{};
 	size_t in = 0;
 	size_t out = 0;
 
@@ -76,11 +78,11 @@ bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 		}
 		if (c != '.') {
 			if (c > ' ' && c < 0x7f) {
-				snprintf(msg, sizeof(msg), "write '%c' as .%02x", c, c);
+				snprintf(msg.data(), msg.size(), "write '%c' as .%02x", c, c);
 			} else {
-				snprintf(msg, sizeof(msg), "write byte 0x%02x as .%02x", c, c);
+				snprintf(msg.data(), msg.size(), "write byte 0x%02x as .%02x", c, c);
 			}
-			error = msg;
+			error = msg.data();
 			return false;
 		}
 
@@ -93,8 +95,8 @@ bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 
 		c = hi << 4 | lo;
 		if (IsNamespaceLiteral(c)) {
-			snprintf(msg, sizeof(msg), "write .%c%c as '%c'", field[in + 1], field[in + 2], c);
-			error = msg;
+			snprintf(msg.data(), msg.size(), "write .%c%c as '%c'", field[in + 1], field[in + 2], c);
+			error = msg.data();
 			return false;
 		}
 		field[out++] = static_cast<char>(c);
@@ -234,12 +236,12 @@ bool MOQOutput::LoadEndpointSettings(obs_service_t *service)
 void MOQOutput::LoadContainerSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease settings = obs_service_get_settings(service);
-	cmaf_enabled = strcmp(obs_data_get_string(settings, kSettingContainer), kContainerCMAF) == 0;
+	cmaf_enabled = std::string_view{obs_data_get_string(settings, kSettingContainer)} == kContainerCMAF;
 
-	const char *revisionName = obs_data_get_string(settings, kSettingMsfRevision);
+	const std::string_view revisionName{obs_data_get_string(settings, kSettingMsfRevision)};
 	const std::vector<moq_msf_revision_t> revisions = supportedMsfRevisions();
 	auto match = std::find_if(revisions.begin(), revisions.end(), [revisionName](moq_msf_revision_t revision) {
-		return strcmp(moq_msf_revision_name(revision), revisionName) == 0;
+		return std::string_view{moq_msf_revision_name(revision)} == revisionName;
 	});
 
 	msf_revision_ = match != revisions.end() ? *match : revisions.front();
@@ -445,13 +447,10 @@ std::string video_track_name(size_t encoder_idx, const video_config &conf)
 
 void log_video_track(const MOQVideoTrack &vt)
 {
-	char alt_group_str[16] = "none";
-	if (vt.has_alt_group) {
-		snprintf(alt_group_str, sizeof(alt_group_str), "%d", vt.alt_group);
-	}
+	const std::string alt_group_str{vt.has_alt_group ? std::to_string(vt.alt_group) : "none"};
 
 	blog(LOG_INFO, "[obs-moq] video track '%s' from encoder slot %zu (%ux%u, altGroup %s, label '%s')",
-	     vt.name.c_str(), vt.encoder_idx, vt.conf.video_width, vt.conf.video_height, alt_group_str,
+	     vt.name.c_str(), vt.encoder_idx, vt.conf.video_width, vt.conf.video_height, alt_group_str.c_str(),
 	     vt.label.c_str());
 }
 } // namespace
