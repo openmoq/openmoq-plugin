@@ -26,7 +26,7 @@ void MOQService::Update(obs_data_t *settings)
 
 void MOQService::Defaults(obs_data_t *settings)
 {
-	obs_data_set_default_bool(settings, kSettingSkipTlsVerify, true);
+	obs_data_set_default_bool(settings, kSettingSkipTlsVerify, false);
 	obs_data_set_default_int(settings, kSettingDraftVersion, 0);
 	obs_data_set_default_string(settings, kSettingContainer, kContainerLOC);
 	obs_data_set_default_string(settings, kSettingMsfRevision, kMsfRevisionLatest);
