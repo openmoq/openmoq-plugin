@@ -12,19 +12,19 @@
 
 #include <algorithm>
 
-#define VIDEO_TIMESCALE 1000000u
-#define MOQ_HANDSHAKE_TIMEOUT_US 5000000ull
+constexpr uint32_t kVideoTimescale = 1000000;
+constexpr uint64_t kMOQHandshakeTimeoutUs = 5000000;
 
-#define CMAF_VIDEO_TIMESCALE 90000u
+constexpr uint32_t kCMAFVideoTimescale = 90000;
 
-#define AUDIO_GROUP_FRAMES_MAX 1024u
-#define AUDIO_GROUP_DEFAULT_SEC 1u
+constexpr uint64_t kAudioGroupFramesMax = 1024;
+constexpr uint64_t kAudioGroupDefaultSec = 1;
 
-#define AUDIO_PUBLISHER_PRIORITY 64u
-#define VIDEO_PUBLISHER_PRIORITY 128u
+constexpr uint8_t kAudioPublisherPriority = 64;
+constexpr uint8_t kVideoPublisherPriority = 128;
 
-static constexpr size_t kMainEncoderIdx = 0;
-static constexpr size_t kFirstExtraEncoderIdx = 1;
+constexpr size_t kMainEncoderIdx = 0;
+constexpr size_t kFirstExtraEncoderIdx = 1;
 
 MOQOutput::MOQOutput(obs_data_t *settings, obs_output_t *output) : output(output)
 {
@@ -42,7 +42,7 @@ MOQOutput::~MOQOutput()
 	}
 }
 
-static constexpr size_t kMaxNamespaceFields = 32;
+constexpr size_t kMaxNamespaceFields = 32;
 
 static bool IsNamespaceLiteral(int c)
 {
@@ -205,11 +205,11 @@ void MOQOutput::ResolveAudioGroupFrames(obs_encoder_t *aenc)
 	const size_t frame_size = obs_encoder_get_frame_size(aenc);
 	audio_conf.frame_size = (uint32_t)frame_size;
 	const uint32_t keyint_sec = video_tracks.empty() ? 0 : video_tracks.front().conf.keyint_sec;
-	const uint64_t group_sec = keyint_sec ? keyint_sec : AUDIO_GROUP_DEFAULT_SEC;
+	const uint64_t group_sec = keyint_sec ? keyint_sec : kAudioGroupDefaultSec;
 	audio_group_frames = 1;
 	if (frame_size > 0 && audio_conf.samplerate > 0) {
 		audio_group_frames = (uint32_t)std::clamp<uint64_t>(
-			(group_sec * audio_conf.samplerate + frame_size / 2) / frame_size, 1, AUDIO_GROUP_FRAMES_MAX);
+			(group_sec * audio_conf.samplerate + frame_size / 2) / frame_size, 1, kAudioGroupFramesMax);
 	}
 }
 
@@ -256,7 +256,7 @@ bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
 	cfg.sample_entry = vt.track_codec->cmaf_entry;
 	cfg.sample_format = vt.track_codec->cmaf_format;
 	cfg.codec_config = {vt.init_data.data(), vt.init_data.size()};
-	cfg.timescale = CMAF_VIDEO_TIMESCALE;
+	cfg.timescale = kCMAFVideoTimescale;
 	cfg.width = vt.conf.video_width;
 	cfg.height = vt.conf.video_height;
 	// OBS advances pts/dts by fps_den per frame, so they are already in 1/fps_num units.
@@ -265,7 +265,7 @@ bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
 	cfg.rebase_timestamps = true;
 
 	vt.sample_duration =
-		vt.conf.fps_num ? (uint32_t)((uint64_t)CMAF_VIDEO_TIMESCALE * vt.conf.fps_den / vt.conf.fps_num) : 0;
+		vt.conf.fps_num ? (uint32_t)((uint64_t)kCMAFVideoTimescale * vt.conf.fps_den / vt.conf.fps_num) : 0;
 	if (vt.sample_duration == 0) {
 		vt.sample_duration = 1;
 	}
@@ -557,7 +557,7 @@ moq_media_track_t *MOQOutput::CreateVideoTrack(MOQVideoTrack &vt, moq_media_send
 		tcfg.timescale = moq_cmaf_packager_timescale(vt.packager.get());
 	} else {
 		tcfg.init_data = {vt.init_data.data(), vt.init_data.size()};
-		tcfg.timescale = VIDEO_TIMESCALE;
+		tcfg.timescale = kVideoTimescale;
 	}
 
 	tcfg.is_live = true;
@@ -572,7 +572,7 @@ moq_media_track_t *MOQOutput::CreateVideoTrack(MOQVideoTrack &vt, moq_media_send
 		tcfg.label = {(const uint8_t *)vt.label.c_str(), vt.label.size()};
 	}
 	tcfg.has_publisher_priority = true;
-	tcfg.publisher_priority = VIDEO_PUBLISHER_PRIORITY;
+	tcfg.publisher_priority = kVideoPublisherPriority;
 
 	moq_media_track_t *new_track = nullptr;
 	moq_result_t result = moq_media_sender_add_track(new_sender, &tcfg, &new_track);
@@ -622,7 +622,7 @@ moq_media_track_t *MOQOutput::CreateAudioTrack(moq_media_sender_t *new_sender)
 	tcfg.channel_config = {(const uint8_t *)audio_conf.channels.c_str(), audio_conf.channels.size()};
 	tcfg.bitrate = audio_conf.bitrate;
 	tcfg.has_publisher_priority = true;
-	tcfg.publisher_priority = AUDIO_PUBLISHER_PRIORITY;
+	tcfg.publisher_priority = kAudioPublisherPriority;
 
 	if (cmaf_enabled) {
 		if (!InitCMAFAudioPackager()) {
@@ -691,7 +691,7 @@ bool MOQOutput::Connect()
 	ecfg.url.data = (const uint8_t *)url.c_str();
 	ecfg.url.len = url.size();
 	ecfg.insecure_skip_verify = endpoint_conf.skip_tls_verify;
-	ecfg.handshake_timeout_us = MOQ_HANDSHAKE_TIMEOUT_US;
+	ecfg.handshake_timeout_us = kMOQHandshakeTimeoutUs;
 
 	ecfg.versions.struct_size = sizeof(ecfg.versions);
 	if (endpoint_conf.draft_version) {

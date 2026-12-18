@@ -46,7 +46,7 @@ static size_t find_start_code(const uint8_t *data, size_t size, size_t from)
 
 static bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, size_t size, std::vector<uint8_t> &out)
 {
-	static const uint8_t start_code[] = {0, 0, 0, 1};
+	constexpr uint8_t kStartCode[] = {0, 0, 0, 1};
 	bool found = false;
 
 	for (int pass = 0; pass < 2; pass++) {
@@ -63,7 +63,7 @@ static bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, s
 			if (pass == 0) {
 				found = found || is_ps;
 			} else if (!is_ps && end > nal) {
-				out.insert(out.end(), start_code, start_code + sizeof(start_code));
+				out.insert(out.end(), kStartCode, kStartCode + sizeof(kStartCode));
 				out.insert(out.end(), data + nal, data + end);
 			}
 			pos = next;
