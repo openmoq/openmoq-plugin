@@ -51,10 +51,12 @@ static bool IsNamespaceLiteral(int c)
 
 static int NamespaceHexDigit(int c)
 {
-	if (c >= '0' && c <= '9')
+	if (c >= '0' && c <= '9') {
 		return c - '0';
-	if (c >= 'a' && c <= 'f')
+	}
+	if (c >= 'a' && c <= 'f') {
 		return c - 'a' + 10;
+	}
 	return -1;
 }
 
@@ -72,10 +74,11 @@ static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 			continue;
 		}
 		if (c != '.') {
-			if (c > ' ' && c < 0x7f)
+			if (c > ' ' && c < 0x7f) {
 				snprintf(msg, sizeof(msg), "write '%c' as .%02x", c, c);
-			else
+			} else {
 				snprintf(msg, sizeof(msg), "write byte 0x%02x as .%02x", c, c);
+			}
 			error = msg;
 			return false;
 		}
@@ -114,8 +117,9 @@ bool MOQOutput::SplitNamespace(std::string &error)
 					return false;
 				}
 				size_t len = i - start;
-				if (!DecodeNamespaceField(base + start, len, error))
+				if (!DecodeNamespaceField(base + start, len, error)) {
 					return false;
+				}
 				ns_bytes.push_back({(const uint8_t *)(base + start), len});
 			}
 			start = i + 1;
@@ -203,9 +207,10 @@ void MOQOutput::ResolveAudioGroupFrames(obs_encoder_t *aenc)
 	const uint32_t keyint_sec = video_tracks.empty() ? 0 : video_tracks.front().conf.keyint_sec;
 	const uint64_t group_sec = keyint_sec ? keyint_sec : AUDIO_GROUP_DEFAULT_SEC;
 	audio_group_frames = 1;
-	if (frame_size > 0 && audio_conf.samplerate > 0)
+	if (frame_size > 0 && audio_conf.samplerate > 0) {
 		audio_group_frames = (uint32_t)std::clamp<uint64_t>(
 			(group_sec * audio_conf.samplerate + frame_size / 2) / frame_size, 1, AUDIO_GROUP_FRAMES_MAX);
+	}
 }
 
 bool MOQOutput::LoadEndpointSettings(obs_service_t *service)
@@ -261,8 +266,9 @@ bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
 
 	vt.sample_duration =
 		vt.conf.fps_num ? (uint32_t)((uint64_t)CMAF_VIDEO_TIMESCALE * vt.conf.fps_den / vt.conf.fps_num) : 0;
-	if (vt.sample_duration == 0)
+	if (vt.sample_duration == 0) {
 		vt.sample_duration = 1;
+	}
 
 	vt.packager = create_packager(&cfg, vt.track_codec->sample_entry);
 	if (!vt.packager) {
@@ -308,16 +314,19 @@ bool MOQOutput::InitCMAFAudioPackager()
 static std::vector<std::string> read_extra_canvas_uuids(obs_service_t *service)
 {
 	std::vector<std::string> uuids;
-	if (!service)
+	if (!service) {
 		return uuids;
+	}
 
 	OBSDataAutoRelease settings = obs_service_get_settings(service);
-	if (!settings)
+	if (!settings) {
 		return uuids;
+	}
 
 	for (const extra_canvas_entry &entry : extra_canvas_list()) {
-		if (obs_data_get_bool(settings, ExtraCanvasSettingKey(entry.uuid).c_str()))
+		if (obs_data_get_bool(settings, ExtraCanvasSettingKey(entry.uuid).c_str())) {
 			uuids.push_back(entry.uuid);
+		}
 	}
 
 	const std::vector<std::string> unavailable = UnavailableExtraCanvases(settings);
@@ -386,31 +395,37 @@ bool MOQOutput::SetupExtraVideo(const std::vector<std::string> &canvas_uuids)
 void MOQOutput::ReleaseExtraVideo()
 {
 	if (!obs_output_active(output)) {
-		for (size_t idx = kFirstExtraEncoderIdx; idx < MAX_OUTPUT_VIDEO_ENCODERS; idx++)
+		for (size_t idx = kFirstExtraEncoderIdx; idx < MAX_OUTPUT_VIDEO_ENCODERS; idx++) {
 			obs_output_set_video_encoder2(output, nullptr, idx);
+		}
 	}
 
-	for (obs_encoder_t *venc : extra_encoders)
+	for (obs_encoder_t *venc : extra_encoders) {
 		obs_encoder_release(venc);
+	}
 	extra_encoders.clear();
 	extra_canvas_names.clear();
 }
 
 obs_encoder_group_t *MOQOutput::CreateEncoderGroup()
 {
-	if (extra_encoders.empty())
+	if (extra_encoders.empty()) {
 		return nullptr;
+	}
 
 	// Attempt to coordinate the encoders startup
 	obs_encoder_group_t *group = obs_encoder_group_create();
-	if (!group)
+	if (!group) {
 		return nullptr;
+	}
 
-	if (!obs_encoder_set_group(obs_output_get_video_encoder(output), group))
+	if (!obs_encoder_set_group(obs_output_get_video_encoder(output), group)) {
 		blog(LOG_WARNING, "[obs-moq] main encoder could not join the group; "
 				  "canvas start times will not be aligned");
-	for (obs_encoder_t *venc : extra_encoders)
+	}
+	for (obs_encoder_t *venc : extra_encoders) {
 		obs_encoder_set_group(venc, group);
+	}
 	return group;
 }
 
@@ -424,8 +439,9 @@ static std::string video_track_name(size_t encoder_idx, const video_config &conf
 static void log_video_track(const MOQVideoTrack &vt)
 {
 	char alt_group_str[16] = "none";
-	if (vt.has_alt_group)
+	if (vt.has_alt_group) {
 		snprintf(alt_group_str, sizeof(alt_group_str), "%d", vt.alt_group);
+	}
 
 	blog(LOG_INFO, "[obs-moq] video track '%s' from encoder slot %zu (%ux%u, altGroup %s, label '%s')",
 	     vt.name.c_str(), vt.encoder_idx, vt.conf.video_width, vt.conf.video_height, alt_group_str,
@@ -437,8 +453,9 @@ bool MOQOutput::AddVideoTrack(size_t encoder_idx, bool multitrack, const std::st
 	MOQVideoTrack vt;
 	vt.encoder_idx = encoder_idx;
 
-	if (!LoadVideoEncoderSettings(vt))
+	if (!LoadVideoEncoderSettings(vt)) {
 		return false;
+	}
 
 	if (multitrack) {
 		vt.name = video_track_name(encoder_idx, vt.conf);
@@ -463,11 +480,13 @@ bool MOQOutput::LoadVideoTracks()
 	OBSCanvasAutoRelease main_canvas = obs_get_main_canvas();
 	const char *main_canvas_name = main_canvas ? obs_canvas_get_name(main_canvas) : nullptr;
 
-	if (!AddVideoTrack(kMainEncoderIdx, multitrack, main_canvas_name ? main_canvas_name : ""))
+	if (!AddVideoTrack(kMainEncoderIdx, multitrack, main_canvas_name ? main_canvas_name : "")) {
 		return false;
+	}
 	for (size_t i = 0; i < extra_encoders.size(); i++) {
-		if (!AddVideoTrack(kFirstExtraEncoderIdx + i, multitrack, extra_canvas_names[i]))
+		if (!AddVideoTrack(kFirstExtraEncoderIdx + i, multitrack, extra_canvas_names[i])) {
 			return false;
+		}
 	}
 
 	return !video_tracks.empty();
@@ -483,8 +502,9 @@ bool MOQOutput::ResolveServiceConfig()
 		return false;
 	}
 
-	if (!LoadEndpointSettings(service))
+	if (!LoadEndpointSettings(service)) {
 		return false;
+	}
 
 	LoadContainerSettings(service);
 
@@ -529,8 +549,9 @@ moq_media_track_t *MOQOutput::CreateVideoTrack(MOQVideoTrack &vt, moq_media_send
 	tcfg.codec = {(const uint8_t *)vt.codec.c_str(), vt.codec.size()};
 
 	if (cmaf_enabled) {
-		if (!InitCMAFVideoPackager(vt))
+		if (!InitCMAFVideoPackager(vt)) {
 			return nullptr;
+		}
 
 		tcfg.init_data = moq_cmaf_packager_init_segment(vt.packager.get());
 		tcfg.timescale = moq_cmaf_packager_timescale(vt.packager.get());
@@ -604,8 +625,9 @@ moq_media_track_t *MOQOutput::CreateAudioTrack(moq_media_sender_t *new_sender)
 	tcfg.publisher_priority = AUDIO_PUBLISHER_PRIORITY;
 
 	if (cmaf_enabled) {
-		if (!InitCMAFAudioPackager())
+		if (!InitCMAFAudioPackager()) {
 			return nullptr;
+		}
 
 		tcfg.init_data = moq_cmaf_packager_init_segment(audio_packager.get());
 		tcfg.timescale = moq_cmaf_packager_timescale(audio_packager.get());
@@ -707,8 +729,9 @@ bool MOQOutput::Connect()
 	}
 
 	for (MOQVideoTrack &vt : video_tracks) {
-		if (vt.init_data.empty())
+		if (vt.init_data.empty()) {
 			continue; // created from the first keyframe instead
+		}
 
 		vt.track = CreateVideoTrack(vt, media_sender);
 		if (!vt.track) {
@@ -811,8 +834,9 @@ void MOQOutput::Stop(bool signal, int code)
 	stopping.store(true);
 
 	std::lock_guard<std::mutex> lock(start_stop_mutex);
-	if (start_stop_thread.joinable())
+	if (start_stop_thread.joinable()) {
 		start_stop_thread.join();
+	}
 
 	bool was_running = running.exchange(false);
 
@@ -831,15 +855,17 @@ void MOQOutput::Stop(bool signal, int code)
 
 static bool ReframeAnnexB(const TrackCodec *video_codec, struct encoder_packet *packet, struct encoder_packet *out)
 {
-	if (packet->type != OBS_ENCODER_VIDEO)
+	if (packet->type != OBS_ENCODER_VIDEO) {
 		return false;
+	}
 
-	if (video_codec == &kCodecH264)
+	if (video_codec == &kCodecH264) {
 		obs_parse_avc_packet(out, packet);
-	else if (video_codec == &kCodecH265)
+	} else if (video_codec == &kCodecH265) {
 		obs_parse_hevc_packet(out, packet);
-	else
+	} else {
 		return false;
+	}
 
 	if (out->size == 0 && packet->size > 0) {
 		obs_encoder_packet_release(out);
@@ -853,7 +879,8 @@ void MOQOutput::WriteMediaObject(moq_media_track_t *track, struct encoder_packet
 				 size_t size, bool is_sync, bool starts_group, bool ends_group)
 {
 	moq_rcbuf_t *payload = nullptr;
-	// moq_rcbuf_create will copy the data into a new rcbuf, and increment the refcount. We will need to decref it after sending, or if we don't send it.
+	// moq_rcbuf_create will copy the data into a new rcbuf, and increment the refcount.
+	// We will need to decref it after sending, or if we don't send it.
 	if (moq_rcbuf_create(moq_alloc_default(), data, size, &payload) != MOQ_OK) {
 		blog(LOG_WARNING, "[obs-moq] rcbuf alloc failed");
 		return;
@@ -894,16 +921,19 @@ void MOQOutput::WriteMediaObject(moq_media_track_t *track, struct encoder_packet
 
 void MOQOutput::SendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet)
 {
-	if (!sender)
+	if (!sender) {
 		return;
+	}
 
 	if (!vt.track) {
-		if (!packet->keyframe)
+		if (!packet->keyframe) {
 			return;
+		}
 		// Expects annex-b, thus we don't use the reframed packet
 		vt.track = CreateVideoTrackFromPacket(vt, sender, packet);
-		if (!vt.track)
+		if (!vt.track) {
 			return;
+		}
 	}
 
 	moq_bytes_t fragment = {packet->data, packet->size};
@@ -922,14 +952,16 @@ void MOQOutput::SendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet
 
 	WriteMediaObject(vt.track, packet, fragment.data, fragment.len, packet->keyframe, packet->keyframe, false);
 
-	if (did_reframe)
+	if (did_reframe) {
 		obs_encoder_packet_release(&reframed);
+	}
 }
 
 void MOQOutput::SendAudioPacket(struct encoder_packet *packet, bool starts_group, bool ends_group)
 {
-	if (!sender || !audio_track)
+	if (!sender || !audio_track) {
 		return;
+	}
 
 	moq_bytes_t fragment = {packet->data, packet->size};
 	if (cmaf_enabled && !package_packet(audio_packager.get(), audio_track_codec, packet, audio_conf.frame_size,
@@ -964,8 +996,9 @@ void MOQOutput::Data(struct encoder_packet *packet)
 	} else if (packet->type == OBS_ENCODER_AUDIO) {
 		const bool starts_group = audio_group_sent == 0;
 		const bool ends_group = ++audio_group_sent == audio_group_frames;
-		if (ends_group)
+		if (ends_group) {
 			audio_group_sent = 0;
+		}
 		SendAudioPacket(packet, starts_group, ends_group);
 	}
 }

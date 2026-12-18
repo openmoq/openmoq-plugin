@@ -5,17 +5,21 @@ static bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
 	auto *entries = (std::vector<extra_canvas_entry> *)param;
 
 	const uint32_t flags = obs_canvas_get_flags(canvas);
-	if (flags & MAIN)
+	if (flags & MAIN) {
 		return true; // skip the main canvas (it's not "extra")
-	if (flags & EPHEMERAL)
+	}
+	if (flags & EPHEMERAL) {
 		return true; // skip previews
-	if (!obs_canvas_has_video(canvas))
+	}
+	if (!obs_canvas_has_video(canvas)) {
 		return true;
+	}
 
 	const char *name = obs_canvas_get_name(canvas);
 	const char *uuid = obs_canvas_get_uuid(canvas);
-	if (name && uuid)
+	if (name && uuid) {
 		entries->push_back({name, uuid});
+	}
 
 	return true;
 }
@@ -29,8 +33,9 @@ std::vector<extra_canvas_entry> extra_canvas_list()
 
 bool extra_canvas_resolve(const char *uuid, extra_canvas_info *info)
 {
-	if (!info || !uuid || !*uuid)
+	if (!info || !uuid || !*uuid) {
 		return false;
+	}
 
 	*info = {};
 

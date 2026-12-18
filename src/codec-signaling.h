@@ -12,8 +12,9 @@
 inline std::vector<uint8_t> BuildInitData(const char *codec, const uint8_t *src, size_t len)
 {
 	const TrackCodec *tc = ResolveTrackCodec(codec);
-	if (!tc || !src || len == 0)
+	if (!tc || !src || len == 0) {
 		return {};
+	}
 
 	moq_codec_init_data_cfg_t cfg = {};
 	moq_codec_init_data_cfg_init(&cfg);
@@ -22,12 +23,14 @@ inline std::vector<uint8_t> BuildInitData(const char *codec, const uint8_t *src,
 
 	size_t need = 0;
 	moq_result_t r = moq_codec_init_data_build(&cfg, nullptr, 0, &need);
-	if ((r != MOQ_ERR_BUFFER && r != MOQ_OK) || need == 0)
+	if ((r != MOQ_ERR_BUFFER && r != MOQ_OK) || need == 0) {
 		return {};
+	}
 
 	std::vector<uint8_t> init_data(need);
-	if (moq_codec_init_data_build(&cfg, init_data.data(), init_data.size(), &need) != MOQ_OK)
+	if (moq_codec_init_data_build(&cfg, init_data.data(), init_data.size(), &need) != MOQ_OK) {
 		return {};
+	}
 
 	init_data.resize(need);
 	return init_data;
@@ -36,8 +39,9 @@ inline std::vector<uint8_t> BuildInitData(const char *codec, const uint8_t *src,
 inline std::string BuildCodecString(const char *codec, const std::vector<uint8_t> &init_data)
 {
 	const TrackCodec *tc = ResolveTrackCodec(codec);
-	if (!tc)
+	if (!tc) {
 		return {};
+	}
 
 	moq_codec_string_cfg_t cfg = {};
 	moq_codec_string_cfg_init(&cfg);
@@ -49,8 +53,9 @@ inline std::string BuildCodecString(const char *codec, const std::vector<uint8_t
 
 	uint8_t buf[64] = {};
 	size_t need = 0;
-	if (moq_codec_string_format(&cfg, buf, sizeof(buf), &need) == MOQ_OK)
+	if (moq_codec_string_format(&cfg, buf, sizeof(buf), &need) == MOQ_OK) {
 		return std::string((const char *)buf, need);
+	}
 
 	return {};
 }

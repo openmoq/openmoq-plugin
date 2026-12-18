@@ -37,8 +37,9 @@ static bool is_parameter_set(const TrackCodec *codec, uint8_t nal_header)
 static size_t find_start_code(const uint8_t *data, size_t size, size_t from)
 {
 	for (size_t i = from; i + 3 <= size; i++) {
-		if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1)
+		if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1) {
 			return i;
+		}
 	}
 	return size;
 }
@@ -54,8 +55,9 @@ static bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, s
 			const size_t nal = pos + 3;
 			const size_t next = find_start_code(data, size, nal);
 			size_t end = next;
-			while (end > nal && data[end - 1] == 0)
+			while (end > nal && data[end - 1] == 0) {
 				end--;
+			}
 
 			const bool is_ps = end > nal && is_parameter_set(codec, data[nal]);
 			if (pass == 0) {
@@ -67,8 +69,9 @@ static bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, s
 			pos = next;
 		}
 
-		if (!found)
+		if (!found) {
 			return false;
+		}
 		if (pass == 0) {
 			out.clear();
 			out.reserve(size);
@@ -80,15 +83,17 @@ static bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, s
 static bool package_packet(moq_cmaf_packager_t *packager, const TrackCodec *codec, const struct encoder_packet *packet,
 			   uint32_t duration, std::vector<uint8_t> &scratch, moq_bytes_t *out)
 {
-	if (!packager || !codec || !packet || !packet->data || packet->size == 0)
+	if (!packager || !codec || !packet || !packet->data || packet->size == 0) {
 		return false;
+	}
 
 	moq_cmaf_packager_sample_t sample = {};
 	sample.data = {packet->data, packet->size};
 	if (codec->cmaf_format == MOQ_CMAF_SAMPLE_NAL_ANNEXB &&
 	    strip_parameter_sets(codec, packet->data, packet->size, scratch)) {
-		if (scratch.empty())
+		if (scratch.empty()) {
 			return false;
+		}
 		sample.data = {scratch.data(), scratch.size()};
 	}
 

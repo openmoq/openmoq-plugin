@@ -44,17 +44,20 @@ std::vector<moq_msf_revision_t> supportedMsfRevisions()
 std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
 {
 	std::vector<std::string> registered;
-	for (const extra_canvas_entry &entry : extra_canvas_list())
+	for (const extra_canvas_entry &entry : extra_canvas_list()) {
 		registered.push_back(entry.uuid);
+	}
 
 	std::vector<std::string> uuids;
 	const size_t prefix_len = strlen(kSettingExtraCanvasPrefix);
 	for (obs_data_item_t *item = obs_data_first(settings); item; obs_data_item_next(&item)) {
 		const char *name = obs_data_item_get_name(item);
-		if (strncmp(name, kSettingExtraCanvasPrefix, prefix_len) != 0 || !obs_data_item_get_bool(item))
+		if (strncmp(name, kSettingExtraCanvasPrefix, prefix_len) != 0 || !obs_data_item_get_bool(item)) {
 			continue;
-		if (std::find(registered.begin(), registered.end(), name + prefix_len) == registered.end())
+		}
+		if (std::find(registered.begin(), registered.end(), name + prefix_len) == registered.end()) {
 			uuids.push_back(name + prefix_len);
+		}
 	}
 	return uuids;
 }
@@ -64,8 +67,9 @@ static bool add_unavailable_extra_canvases(obs_properties_t *props, obs_property
 	bool added = false;
 	for (const std::string &uuid : UnavailableExtraCanvases(settings)) {
 		const std::string key = ExtraCanvasSettingKey(uuid);
-		if (obs_properties_get(props, key.c_str()))
+		if (obs_properties_get(props, key.c_str())) {
 			continue;
+		}
 		obs_properties_add_bool(props, key.c_str(), obs_module_text("Service.ExtraCanvas.Unavailable"));
 		added = true;
 	}
@@ -92,8 +96,9 @@ obs_properties_t *MOQService::Properties()
 	moq_versions_supported(nullptr, 0, &versionCount);
 	std::vector<moq_version_t> versions(versionCount);
 	moq_versions_supported(versions.data(), versions.size(), &versionCount);
-	for (moq_version_t version : versions)
+	for (moq_version_t version : versions) {
 		obs_property_list_add_int(draft, std::to_string(version).c_str(), version);
+	}
 	obs_property_set_long_description(draft, obs_module_text("Service.DraftVersion.Desc"));
 
 	obs_property_t *container = obs_properties_add_list(ppts, kSettingContainer,
@@ -119,8 +124,9 @@ obs_properties_t *MOQService::Properties()
 	obs_property_set_long_description(extra, obs_module_text(canvases.empty() ? "Service.ExtraCanvas.None"
 										  : "Service.ExtraCanvas.Desc"));
 	obs_property_set_modified_callback(extra, add_unavailable_extra_canvases);
-	for (const extra_canvas_entry &entry : canvases)
+	for (const extra_canvas_entry &entry : canvases) {
 		obs_properties_add_bool(ppts, ExtraCanvasSettingKey(entry.uuid).c_str(), entry.name.c_str());
+	}
 
 	return ppts;
 }
@@ -145,22 +151,26 @@ void MOQService::ApplyEncoderSettings(obs_data_t *video_settings, obs_data_t *au
 bool MOQService::Initialize(obs_output_t *output)
 {
 	obs_encoder_t *venc = obs_output_get_video_encoder(output);
-	if (!venc)
+	if (!venc) {
 		return true;
+	}
 
 	const char *enc_id = obs_encoder_get_id(venc);
-	if (!enc_id)
+	if (!enc_id) {
 		return true;
+	}
 
 	OBSDataAutoRelease overrides = obs_data_create();
 	disable_bframes(overrides);
 
-	if (strcmp(enc_id, "obs_x264") == 0)
+	if (strcmp(enc_id, "obs_x264") == 0) {
 		obs_data_set_string(overrides, "tune", "zerolatency");
+	}
 
 	static constexpr char kVTEncoderIdPrefix[] = "com.apple.videotoolbox.videoencoder.";
-	if (strncmp(enc_id, kVTEncoderIdPrefix, sizeof(kVTEncoderIdPrefix) - 1) == 0)
+	if (strncmp(enc_id, kVTEncoderIdPrefix, sizeof(kVTEncoderIdPrefix) - 1) == 0) {
 		obs_data_set_bool(overrides, "low_latency", true);
+	}
 
 	obs_encoder_update(venc, overrides);
 

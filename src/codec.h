@@ -64,17 +64,23 @@ inline constexpr TrackCodec kCodecOpus{
 
 inline const TrackCodec *ResolveTrackCodec(const char *codec)
 {
-	if (!codec)
+	if (!codec) {
 		return nullptr;
-	if (strcmp(codec, "h264") == 0)
+	}
+	if (strcmp(codec, "h264") == 0) {
 		return &kCodecH264;
-	if (strcmp(codec, "hevc") == 0)
+	}
+	if (strcmp(codec, "hevc") == 0) {
 		return &kCodecH265;
-	if (strcmp(codec, "av1") == 0)
+	}
+	if (strcmp(codec, "av1") == 0) {
 		return &kCodecAv1;
-	if (strcmp(codec, "aac") == 0)
+	}
+	if (strcmp(codec, "aac") == 0) {
 		return &kCodecAac;
-	if (strcmp(codec, "opus") == 0)
+	}
+	if (strcmp(codec, "opus") == 0) {
 		return &kCodecOpus;
+	}
 	return nullptr;
 }
