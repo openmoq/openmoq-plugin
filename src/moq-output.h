@@ -26,20 +26,20 @@ using CMAFPackagerPtr = std::unique_ptr<moq_cmaf_packager_t, CMAFPackagerDeleter
 struct TrackCodec;
 
 struct video_config {
-	uint32_t video_width;
-	uint32_t video_height;
-	uint32_t fps_num;
-	uint32_t fps_den;
-	uint32_t keyint_sec;
-	uint64_t bitrate;
+	uint32_t video_width = 0;
+	uint32_t video_height = 0;
+	uint32_t fps_num = 0;
+	uint32_t fps_den = 0;
+	uint32_t keyint_sec = 0;
+	uint64_t bitrate = 0;
 };
 
 struct audio_config {
-	uint32_t samplerate;
-	uint32_t channel_count;
-	uint32_t frame_size;
+	uint32_t samplerate = 0;
+	uint32_t channel_count = 0;
+	uint32_t frame_size = 0;
 	std::string channels;
-	uint64_t bitrate;
+	uint64_t bitrate = 0;
 };
 
 struct endpoint_config {
@@ -123,9 +123,9 @@ private:
 
 	int64_t epoch_offset_us = 0;
 
-	std::atomic<bool> stopping;
-	std::atomic<bool> running;
-	std::atomic<bool> got_ready;
+	std::atomic<bool> stopping{false};
+	std::atomic<bool> running{false};
+	std::atomic<bool> got_ready{false};
 
 	std::vector<obs_encoder_t *> extra_encoders;
 	std::vector<std::string> extra_canvas_names;
@@ -139,7 +139,7 @@ private:
 	const TrackCodec *audio_track_codec = nullptr;
 
 	std::string url;
-	moq_namespace_t namespace_val;
+	moq_namespace_t namespace_val = {};
 
 	std::string stream_key;
 	std::vector<moq_bytes_t> ns_bytes;

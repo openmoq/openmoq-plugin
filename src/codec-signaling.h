@@ -15,7 +15,7 @@ inline std::vector<uint8_t> BuildInitData(const char *codec, const uint8_t *src,
 	if (!tc || !src || len == 0)
 		return {};
 
-	moq_codec_init_data_cfg_t cfg;
+	moq_codec_init_data_cfg_t cfg = {};
 	moq_codec_init_data_cfg_init(&cfg);
 	cfg.source_format = tc->source_format;
 	cfg.source = {src, len};
@@ -39,7 +39,7 @@ inline std::string BuildCodecString(const char *codec, const std::vector<uint8_t
 	if (!tc)
 		return {};
 
-	moq_codec_string_cfg_t cfg;
+	moq_codec_string_cfg_t cfg = {};
 	moq_codec_string_cfg_init(&cfg);
 	cfg.config_format = tc->config_format;
 	cfg.sample_entry = moq_bytes_cstr(tc->sample_entry);
@@ -47,7 +47,7 @@ inline std::string BuildCodecString(const char *codec, const std::vector<uint8_t
 	cfg.mp4_object_type_indication = tc->object_type_indication;
 	cfg.decoder_config = {init_data.data(), init_data.size()};
 
-	uint8_t buf[64];
+	uint8_t buf[64] = {};
 	size_t need = 0;
 	if (moq_codec_string_format(&cfg, buf, sizeof(buf), &need) == MOQ_OK)
 		return std::string((const char *)buf, need);

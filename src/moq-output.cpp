@@ -60,7 +60,7 @@ static int NamespaceHexDigit(int c)
 
 static bool DecodeNamespaceField(char *field, size_t &len, std::string &error)
 {
-	char msg[64];
+	char msg[64] = {};
 	size_t in = 0;
 	size_t out = 0;
 
@@ -246,7 +246,7 @@ bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
 		return false;
 	}
 
-	moq_cmaf_packager_cfg_t cfg;
+	moq_cmaf_packager_cfg_t cfg = {};
 	moq_cmaf_packager_cfg_init(&cfg);
 	cfg.sample_entry = vt.track_codec->cmaf_entry;
 	cfg.sample_format = vt.track_codec->cmaf_format;
@@ -280,7 +280,7 @@ bool MOQOutput::InitCMAFAudioPackager()
 		return false;
 	}
 
-	moq_cmaf_packager_cfg_t cfg;
+	moq_cmaf_packager_cfg_t cfg = {};
 	moq_cmaf_packager_cfg_init(&cfg);
 	if (audio_conf.frame_size == 0) {
 		blog(LOG_WARNING, "[obs-moq] CMAF: the audio encoder does not report a frame size");
@@ -521,7 +521,7 @@ bool MOQOutput::ResolveServiceConfig()
 
 moq_media_track_t *MOQOutput::CreateVideoTrack(MOQVideoTrack &vt, moq_media_sender_t *new_sender)
 {
-	moq_media_track_cfg_t tcfg;
+	moq_media_track_cfg_t tcfg = {};
 	moq_media_track_cfg_init(&tcfg);
 	tcfg.name = {(const uint8_t *)vt.name.c_str(), vt.name.size()};
 	tcfg.media_type = MOQ_MEDIA_TYPE_VIDEO;
@@ -591,7 +591,7 @@ moq_media_track_t *MOQOutput::CreateVideoTrackFromPacket(MOQVideoTrack &vt, moq_
 
 moq_media_track_t *MOQOutput::CreateAudioTrack(moq_media_sender_t *new_sender)
 {
-	moq_media_track_cfg_t tcfg;
+	moq_media_track_cfg_t tcfg = {};
 	moq_media_track_cfg_init(&tcfg);
 	tcfg.name = {(const uint8_t *)"audio", 5};
 	tcfg.media_type = MOQ_MEDIA_TYPE_AUDIO;
@@ -664,7 +664,7 @@ void MOQOutput::OnTrackClosed(void *ctx, moq_media_sender_t *sender, moq_media_t
 
 bool MOQOutput::Connect()
 {
-	moq_endpoint_cfg_t ecfg;
+	moq_endpoint_cfg_t ecfg = {};
 	moq_endpoint_cfg_init_sized(&ecfg, sizeof(ecfg));
 	ecfg.url.data = (const uint8_t *)url.c_str();
 	ecfg.url.len = url.size();
@@ -680,7 +680,7 @@ bool MOQOutput::Connect()
 		ecfg.versions.policy = MOQ_VERSION_POLICY_AUTO;
 	}
 
-	moq_media_sender_cfg_t scfg;
+	moq_media_sender_cfg_t scfg = {};
 	moq_media_sender_cfg_init_live_sized(&scfg, sizeof(scfg));
 	scfg.endpoint = &ecfg;
 	scfg.namespace_ = namespace_val;
@@ -907,7 +907,7 @@ void MOQOutput::SendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet
 	}
 
 	moq_bytes_t fragment = {packet->data, packet->size};
-	struct encoder_packet reframed;
+	struct encoder_packet reframed = {};
 	bool did_reframe = false;
 	if (cmaf_enabled) {
 		if (!package_packet(vt.packager.get(), vt.track_codec, packet, vt.sample_duration, cmaf_scratch,
