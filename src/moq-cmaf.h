@@ -1,13 +1,13 @@
 #pragma once
 
-#include <cstddef>
-#include <cstdint>
-#include <vector>
+#include "codec.h"
+#include "moq-output.h"
 
 #include <obs-module.h>
 
-#include "codec.h"
-#include "moq-output.h"
+#include <cstddef>
+#include <cstdint>
+#include <vector>
 
 CMAFPackagerPtr create_packager(const moq_cmaf_packager_cfg_t *cfg, const char *codec);
 

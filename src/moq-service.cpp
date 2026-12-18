@@ -1,12 +1,14 @@
 #include "moq-service.h"
+
 #include "extra-canvas.h"
 
-#include <algorithm>
 #include <obs.hpp>
-#include <string_view>
-#include <vector>
 
 #include <moq/session.h>
+
+#include <algorithm>
+#include <string_view>
+#include <vector>
 
 const char *audio_codecs[] = {"aac", "opus", nullptr};
 const char *video_codecs[] = {"h264", "hevc", "av1", nullptr};

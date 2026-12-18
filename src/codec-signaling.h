@@ -1,14 +1,14 @@
 #pragma once
 
+#include "codec.h"
+
+#include <moq/codec_signaling.h>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
-
-#include <moq/codec_signaling.h>
-
-#include "codec.h"
 
 inline std::vector<uint8_t> BuildInitData(const char *codec, const uint8_t *src, size_t len)
 {

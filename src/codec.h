@@ -1,10 +1,10 @@
 #pragma once
 
-#include <cstdint>
-#include <string_view>
-
 #include <moq/cmaf_packager.h>
 #include <moq/codec_signaling.h>
+
+#include <cstdint>
+#include <string_view>
 
 struct TrackCodec {
 	moq_codec_source_format_t source_format;

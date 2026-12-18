@@ -1,14 +1,15 @@
 #include "moq-output.h"
-#include "codec.h"
-#include "codec-signaling.h"
-#include "moq-service.h"
-#include "moq-cmaf.h"
-#include "extra-canvas.h"
 
-#include <util/platform.h>
-#include <obs.hpp>
+#include "codec-signaling.h"
+#include "codec.h"
+#include "extra-canvas.h"
+#include "moq-cmaf.h"
+#include "moq-service.h"
+
 #include <obs-avc.h>
 #include <obs-hevc.h>
+#include <obs.hpp>
+#include <util/platform.h>
 
 #include <algorithm>
 #include <array>
