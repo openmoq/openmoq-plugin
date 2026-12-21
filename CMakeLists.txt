@@ -18,7 +18,7 @@ add_library(${CMAKE_PROJECT_NAME} MODULE)
 find_package(libobs REQUIRED)
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs)
 
-find_package(libmoq REQUIRED COMPONENTS service)
+find_package(libmoq5 REQUIRED COMPONENTS service)
 
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE moq::service moq::codec-signaling moq::cmaf-packager)
 

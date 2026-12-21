@@ -34,8 +34,11 @@ void MOQService::Defaults(obs_data_t *settings)
 
 std::vector<moq_msf_revision_t> SupportedMsfRevisions()
 {
-	std::vector<moq_msf_revision_t> revisions(moq_msf_revisions_supported(nullptr, 0));
-	moq_msf_revisions_supported(revisions.data(), revisions.size());
+	size_t count = 0;
+	moq_msf_revisions_supported(nullptr, 0, &count);
+	std::vector<moq_msf_revision_t> revisions(count);
+	if (moq_msf_revisions_supported(revisions.data(), revisions.size(), &count) != MOQ_OK)
+		return {};
 	return revisions;
 }
 
@@ -86,8 +89,11 @@ obs_properties_t *MOQService::Properties()
 							OBS_COMBO_FORMAT_INT);
 	obs_property_list_add_int(draft, obs_module_text("Service.DraftVersion.Auto"), 0);
 
-	std::vector<moq_version_t> versions(moq_versions_supported(nullptr, 0));
-	moq_versions_supported(versions.data(), versions.size());
+	size_t version_count = 0;
+	moq_versions_supported(nullptr, 0, &version_count);
+	std::vector<moq_version_t> versions(version_count);
+	if (moq_versions_supported(versions.data(), versions.size(), &version_count) != MOQ_OK)
+		versions.clear();
 	for (moq_version_t version : versions)
 		obs_property_list_add_int(draft, std::to_string(version).c_str(), version);
 	obs_property_set_long_description(draft, obs_module_text("Service.DraftVersion.Desc"));

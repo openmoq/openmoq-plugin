@@ -235,7 +235,12 @@ void MOQOutput::LoadContainerSettings(obs_service_t *service)
 		return strcmp(moq_msf_revision_name(revision), revision_name) == 0;
 	});
 
-	msf_revision = match != revisions.end() ? *match : revisions.front();
+	if (match != revisions.end())
+		msf_revision = *match;
+	else if (!revisions.empty())
+		msf_revision = revisions.front();
+	else
+		msf_revision = MOQ_MSF_REVISION_01;
 }
 
 bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
