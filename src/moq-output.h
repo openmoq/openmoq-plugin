@@ -44,6 +44,7 @@ struct audio_config {
 struct endpoint_config {
 	bool skip_tls_verify = false;
 	moq_version_t draft_version = (moq_version_t)0; // 0 : negotiate automatically
+	bool force_forward = false; // send media before the relay answers PUBLISH
 };
 
 struct MOQVideoTrack {

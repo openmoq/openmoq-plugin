@@ -6,6 +6,7 @@
 inline constexpr const char *kSettingSkipTlsVerify = "skip_tls_verify";
 inline constexpr const char *kSettingDraftVersion = "draft_version";
 inline constexpr const char *kSettingContainer = "container";
+inline constexpr const char *kSettingForceForward = "force_forward";
 inline constexpr const char *kSettingExtraCanvases = "extra_canvases";
 inline constexpr const char *kSettingExtraCanvasPrefix = "extra_canvas_";
 

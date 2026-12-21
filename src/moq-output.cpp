@@ -220,6 +220,7 @@ bool MOQOutput::LoadEndpointSettings(obs_service_t *service)
 
 	endpoint_conf.skip_tls_verify = obs_data_get_bool(resolved, kSettingSkipTlsVerify);
 	endpoint_conf.draft_version = (moq_version_t)obs_data_get_int(resolved, kSettingDraftVersion);
+	endpoint_conf.force_forward = obs_data_get_bool(resolved, kSettingForceForward);
 
 	return true;
 }
@@ -677,6 +678,7 @@ bool MOQOutput::Connect()
 	scfg.namespace_ = namespace_val;
 	scfg.publish_tracks = true;
 	scfg.drop_without_demand = true;
+	scfg.publish_before_ok = endpoint_conf.force_forward;
 
 	moq_media_sender_callbacks_init_sized(&scfg.callbacks, sizeof(scfg.callbacks));
 	scfg.callbacks.ctx = this;

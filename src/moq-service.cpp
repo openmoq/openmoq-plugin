@@ -29,6 +29,7 @@ void MOQService::Defaults(obs_data_t *settings)
 	obs_data_set_default_bool(settings, kSettingSkipTlsVerify, true);
 	obs_data_set_default_int(settings, kSettingDraftVersion, 0);
 	obs_data_set_default_string(settings, kSettingContainer, kContainerLOC);
+	obs_data_set_default_bool(settings, kSettingForceForward, false);
 }
 
 std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
@@ -90,6 +91,10 @@ obs_properties_t *MOQService::Properties()
 	obs_property_list_add_string(container, "LOC", kContainerLOC);
 	obs_property_list_add_string(container, "CMAF", kContainerCMAF);
 	obs_property_set_long_description(container, obs_module_text("Service.Container.Desc"));
+
+	obs_property_t *force_forward =
+		obs_properties_add_bool(ppts, kSettingForceForward, obs_module_text("Service.ForceForward"));
+	obs_property_set_long_description(force_forward, obs_module_text("Service.ForceForward.Desc"));
 
 	const std::vector<extra_canvas_entry> canvases = extra_canvas_list();
 	obs_property_t *extra = obs_properties_add_text(ppts, kSettingExtraCanvases,
