@@ -1,6 +1,6 @@
 #pragma once
 
-#include "codec.hpp"
+#include "Codec.hpp"
 
 #include <moq/codec_signaling.h>
 

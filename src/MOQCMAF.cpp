@@ -1,4 +1,4 @@
-#include "moq-cmaf.hpp"
+#include "MOQCMAF.hpp"
 
 #include <array>
 

@@ -1,6 +1,6 @@
 #include "MOQService.hpp"
 
-#include "extra-canvas.hpp"
+#include "ExtraCanvas.hpp"
 
 #include <obs.hpp>
 

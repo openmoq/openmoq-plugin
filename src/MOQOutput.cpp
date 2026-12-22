@@ -1,10 +1,10 @@
 #include "MOQOutput.hpp"
 
+#include "Codec.hpp"
+#include "CodecSignaling.hpp"
+#include "ExtraCanvas.hpp"
+#include "MOQCMAF.hpp"
 #include "MOQService.hpp"
-#include "codec-signaling.hpp"
-#include "codec.hpp"
-#include "extra-canvas.hpp"
-#include "moq-cmaf.hpp"
 
 #include <obs-avc.h>
 #include <obs-hevc.h>
