@@ -1,9 +1,10 @@
 #pragma once
 #include <obs-module.h>
-#include <string>
-#include <vector>
 
 #include <moq/msf.h>
+
+#include <string>
+#include <vector>
 
 inline constexpr const char *kSettingSkipTlsVerify = "skip_tls_verify";
 inline constexpr const char *kSettingDraftVersion = "draft_version";
@@ -24,7 +25,7 @@ inline std::string ExtraCanvasSettingKey(const std::string &uuid)
 
 std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings);
 
-std::vector<moq_msf_revision_t> SupportedMsfRevisions();
+std::vector<moq_msf_revision_t> supportedMsfRevisions();
 
 class MOQService {
 public:
