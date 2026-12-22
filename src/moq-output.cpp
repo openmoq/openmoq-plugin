@@ -228,6 +228,14 @@ void MOQOutput::LoadContainerSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease settings = obs_service_get_settings(service);
 	cmaf_enabled = strcmp(obs_data_get_string(settings, kSettingContainer), kContainerCMAF) == 0;
+
+	const char *revisionName = obs_data_get_string(settings, kSettingMsfRevision);
+	const std::vector<moq_msf_revision_t> revisions = supportedMsfRevisions();
+	auto match = std::find_if(revisions.begin(), revisions.end(), [revisionName](moq_msf_revision_t revision) {
+		return strcmp(moq_msf_revision_name(revision), revisionName) == 0;
+	});
+
+	msf_revision_ = match != revisions.end() ? *match : revisions.front();
 }
 
 bool MOQOutput::InitCMAFVideoPackager(MOQVideoTrack &vt)
@@ -678,6 +686,7 @@ bool MOQOutput::Connect()
 	scfg.namespace_ = namespace_val;
 	scfg.publish_tracks = true;
 	scfg.drop_without_demand = true;
+	scfg.catalog_revision = msf_revision_;
 
 	moq_media_sender_callbacks_init_sized(&scfg.callbacks, sizeof(scfg.callbacks));
 	scfg.callbacks.ctx = this;
