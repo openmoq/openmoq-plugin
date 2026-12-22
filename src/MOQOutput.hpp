@@ -25,44 +25,44 @@ using CMAFPackagerPtr = std::unique_ptr<moq_cmaf_packager_t, CMAFPackagerDeleter
 
 struct TrackCodec;
 
-struct video_config {
-	uint32_t video_width = 0;
-	uint32_t video_height = 0;
-	uint32_t fps_num = 0;
-	uint32_t fps_den = 0;
-	uint32_t keyint_sec = 0;
+struct VideoConfig {
+	uint32_t videoWidth = 0;
+	uint32_t videoHeight = 0;
+	uint32_t fpsNum = 0;
+	uint32_t fpsDen = 0;
+	uint32_t keyintSec = 0;
 	uint64_t bitrate = 0;
 };
 
-struct audio_config {
+struct AudioConfig {
 	uint32_t samplerate = 0;
-	uint32_t channel_count = 0;
-	uint32_t frame_size = 0;
+	uint32_t channelCount = 0;
+	uint32_t frameSize = 0;
 	std::string channels;
 	uint64_t bitrate = 0;
 };
 
-struct endpoint_config {
-	bool skip_tls_verify = false;
-	moq_version_t draft_version = static_cast<moq_version_t>(0); // 0 : negotiate automatically
+struct EndpointConfig {
+	bool skipTlsVerify = false;
+	moq_version_t draftVersion = static_cast<moq_version_t>(0); // 0 : negotiate automatically
 };
 
 struct MOQVideoTrack {
-	size_t encoder_idx = 0;
+	size_t encoderIdx = 0;
 	std::string name;
 
-	bool has_alt_group = false;
-	int alt_group = 0;
+	bool hasAltGroup = false;
+	int altGroup = 0;
 
-	video_config conf = {};
-	std::vector<uint8_t> init_data;
+	VideoConfig conf = {};
+	std::vector<uint8_t> initData;
 	std::string codec;
-	const TrackCodec *track_codec = nullptr;
+	const TrackCodec *trackCodec = nullptr;
 
 	std::string label;
 
 	CMAFPackagerPtr packager;
-	uint32_t sample_duration = 0;
+	uint32_t sampleDuration = 0;
 
 	moq_media_track_t *track = nullptr;
 };
@@ -72,90 +72,90 @@ public:
 	MOQOutput(obs_data_t *settings, obs_output_t *output);
 	~MOQOutput();
 
-	bool Start();
-	void Stop(bool signal = true, int code = OBS_OUTPUT_SUCCESS);
-	void Data(struct encoder_packet *packet);
+	bool start();
+	void stop(bool signal = true, int code = OBS_OUTPUT_SUCCESS);
+	void data(struct encoder_packet *packet);
 
-	size_t GetTotalBytes() { return total_bytes_sent; }
+	size_t getTotalBytes() { return totalBytesSent_; }
 
-	int GetConnectTime() { return connect_time_ms; }
+	int getConnectTime() { return connectTimeMs_; }
 
 private:
-	void StartThread();
-	bool SplitNamespace(std::string &error);
-	bool LoadVideoTracks();
-	bool AddVideoTrack(size_t encoder_idx, bool multitrack, const std::string &label);
-	bool LoadVideoEncoderSettings(MOQVideoTrack &vt);
-	bool LoadAudioEncoderSettings();
-	bool InitCMAFVideoPackager(MOQVideoTrack &vt);
-	bool InitCMAFAudioPackager();
-	moq_media_track_t *CreateVideoTrack(MOQVideoTrack &vt, moq_media_sender_t *new_sender);
-	moq_media_track_t *CreateVideoTrackFromPacket(MOQVideoTrack &vt, moq_media_sender_t *cur_sender,
+	void startThread();
+	bool splitNamespace(std::string &error);
+	bool loadVideoTracks();
+	bool addVideoTrack(size_t encoderIdx, bool multitrack, const std::string &label);
+	bool loadVideoEncoderSettings(MOQVideoTrack &vt);
+	bool loadAudioEncoderSettings();
+	bool initCMAFVideoPackager(MOQVideoTrack &vt);
+	bool initCMAFAudioPackager();
+	moq_media_track_t *createVideoTrack(MOQVideoTrack &vt, moq_media_sender_t *newSender);
+	moq_media_track_t *createVideoTrackFromPacket(MOQVideoTrack &vt, moq_media_sender_t *curSender,
 						      struct encoder_packet *packet);
-	moq_media_track_t *CreateAudioTrack(moq_media_sender_t *new_sender);
-	void WriteMediaObject(moq_media_track_t *track, struct encoder_packet *packet, const uint8_t *data, size_t size,
-			      bool is_sync, bool starts_group, bool ends_group);
-	void SendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet);
-	void SendAudioPacket(struct encoder_packet *packet, bool starts_group, bool ends_group);
-	bool ResolveServiceConfig();
-	bool SetupExtraVideo(const std::vector<std::string> &canvas_uuids);
-	void ReleaseExtraVideo();
-	obs_encoder_group_t *CreateEncoderGroup();
-	bool LoadEndpointSettings(obs_service_t *service);
-	void LoadContainerSettings(obs_service_t *service);
-	void ResolveAudioGroupFrames(obs_encoder_t *aenc);
-	bool Connect();
+	moq_media_track_t *createAudioTrack(moq_media_sender_t *newSender);
+	void writeMediaObject(moq_media_track_t *track, struct encoder_packet *packet, const uint8_t *data, size_t size,
+			      bool isSync, bool startsGroup, bool endsGroup);
+	void sendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet);
+	void sendAudioPacket(struct encoder_packet *packet, bool startsGroup, bool endsGroup);
+	bool resolveServiceConfig();
+	bool setupExtraVideo(const std::vector<std::string> &canvasUuids);
+	void releaseExtraVideo();
+	obs_encoder_group_t *createEncoderGroup();
+	bool loadEndpointSettings(obs_service_t *service);
+	void loadContainerSettings(obs_service_t *service);
+	void resolveAudioGroupFrames(obs_encoder_t *aenc);
+	bool connect();
 	void destroySender();
 
-	static void OnReady(void *ctx, moq_media_sender_t *sender);
-	static void OnClosed(void *ctx, moq_media_sender_t *sender, bool is_fatal, uint64_t fatal_code);
-	static void OnTrackClosed(void *ctx, moq_media_sender_t *sender, moq_media_track_t *track);
+	static void onReady(void *ctx, moq_media_sender_t *sender);
+	static void onClosed(void *ctx, moq_media_sender_t *sender, bool isFatal, uint64_t fatalCode);
+	static void onTrackClosed(void *ctx, moq_media_sender_t *sender, moq_media_track_t *track);
 
-	obs_output_t *output;
+	obs_output_t *output_;
 
-	std::mutex start_stop_mutex;
-	std::mutex sender_mutex;
-	std::thread start_stop_thread;
+	std::mutex startStopMutex_;
+	std::mutex senderMutex_;
+	std::thread startStopThread_;
 
-	std::atomic<size_t> total_bytes_sent{0};
-	std::atomic<int> connect_time_ms{0};
-	int64_t start_time_ns = 0;
+	std::atomic<size_t> totalBytesSent_{0};
+	std::atomic<int> connectTimeMs_{0};
+	int64_t startTimeNs_ = 0;
 
-	int64_t epoch_offset_us = 0;
+	int64_t epochOffsetUs_ = 0;
 
-	std::atomic<bool> stopping{false};
-	std::atomic<bool> running{false};
-	std::atomic<bool> got_ready{false};
+	std::atomic<bool> stopping_{false};
+	std::atomic<bool> running_{false};
+	std::atomic<bool> gotReady_{false};
 
-	std::vector<obs_encoder_t *> extra_encoders;
-	std::vector<std::string> extra_canvas_names;
+	std::vector<obs_encoder_t *> extraEncoders_;
+	std::vector<std::string> extraCanvasNames_;
 
-	audio_config audio_conf;
-	endpoint_config endpoint_conf;
+	AudioConfig audioConf_;
+	EndpointConfig endpointConf_;
 
-	std::vector<uint8_t> audio_init_data;
+	std::vector<uint8_t> audioInitData_;
 	std::vector<uint8_t> locAudioInitData_;
-	std::string audio_codec;
-	const TrackCodec *audio_track_codec = nullptr;
+	std::string audioCodec_;
+	const TrackCodec *audioTrackCodec_ = nullptr;
 
-	std::string url;
-	moq_namespace_t namespace_val = {};
+	std::string url_;
+	moq_namespace_t namespaceVal_ = {};
 
-	std::string stream_key;
-	std::vector<moq_bytes_t> ns_bytes;
+	std::string streamKey_;
+	std::vector<moq_bytes_t> nsBytes_;
 
-	moq_media_sender_t *sender = nullptr;
-	std::vector<MOQVideoTrack> video_tracks;
-	moq_media_track_t *audio_track = nullptr;
+	moq_media_sender_t *sender_ = nullptr;
+	std::vector<MOQVideoTrack> videoTracks_;
+	moq_media_track_t *audioTrack_ = nullptr;
 
-	bool cmaf_enabled = false;
-	moq_msf_revision_t msf_revision_{};
+	bool cmafEnabled_ = false;
+	moq_msf_revision_t msfRevision_{};
 
-	uint32_t audio_group_frames = 0;
-	uint32_t audio_group_sent = 0;
+	uint32_t audioGroupFrames_ = 0;
+	uint32_t audioGroupSent_ = 0;
 
-	CMAFPackagerPtr audio_packager;
-	std::vector<uint8_t> cmaf_scratch;
+	CMAFPackagerPtr audioPackager_;
+	std::vector<uint8_t> cmafScratch_;
 };
 
-void register_moq_output();
+void registerMOQOutput();

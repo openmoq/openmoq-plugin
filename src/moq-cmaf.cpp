@@ -2,7 +2,7 @@
 
 #include <array>
 
-CMAFPackagerPtr create_packager(const moq_cmaf_packager_cfg_t *cfg, const char *codec)
+CMAFPackagerPtr createPackager(const moq_cmaf_packager_cfg_t *cfg, const char *codec)
 {
 	moq_cmaf_packager_t *packager = nullptr;
 	const moq_result_t rc = moq_cmaf_packager_create(nullptr, cfg, &packager);
@@ -15,20 +15,20 @@ CMAFPackagerPtr create_packager(const moq_cmaf_packager_cfg_t *cfg, const char *
 }
 
 namespace {
-bool is_parameter_set(const TrackCodec *codec, uint8_t nal_header)
+bool isParameterSet(const TrackCodec *codec, uint8_t nalHeader)
 {
 	if (codec == &kCodecH264) {
-		const uint8_t type = nal_header & 0x1f;
+		const uint8_t type = nalHeader & 0x1f;
 		return type == 7 || type == 8 || type == 13;
 	}
 	if (codec == &kCodecH265) {
-		const uint8_t type = (nal_header >> 1) & 0x3f;
+		const uint8_t type = (nalHeader >> 1) & 0x3f;
 		return type >= 32 && type <= 34;
 	}
 	return false;
 }
 
-size_t find_start_code(const uint8_t *data, size_t size, size_t from)
+size_t findStartCode(const uint8_t *data, size_t size, size_t from)
 {
 	for (size_t i = from; i + 3 <= size; i++) {
 		if (data[i] == 0 && data[i + 1] == 0 && data[i + 2] == 1) {
@@ -38,25 +38,25 @@ size_t find_start_code(const uint8_t *data, size_t size, size_t from)
 	return size;
 }
 
-bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, size_t size, std::vector<uint8_t> &out)
+bool stripParameterSets(const TrackCodec *codec, const uint8_t *data, size_t size, std::vector<uint8_t> &out)
 {
 	constexpr std::array<uint8_t, 4> kStartCode{0, 0, 0, 1};
 	bool found = false;
 
 	for (int pass = 0; pass < 2; pass++) {
-		size_t pos = find_start_code(data, size, 0);
+		size_t pos = findStartCode(data, size, 0);
 		while (pos < size) {
 			const size_t nal = pos + 3;
-			const size_t next = find_start_code(data, size, nal);
+			const size_t next = findStartCode(data, size, nal);
 			size_t end = next;
 			while (end > nal && data[end - 1] == 0) {
 				end--;
 			}
 
-			const bool is_ps = end > nal && is_parameter_set(codec, data[nal]);
+			const bool isPs = end > nal && isParameterSet(codec, data[nal]);
 			if (pass == 0) {
-				found = found || is_ps;
-			} else if (!is_ps && end > nal) {
+				found = found || isPs;
+			} else if (!isPs && end > nal) {
 				out.insert(out.end(), kStartCode.begin(), kStartCode.end());
 				out.insert(out.end(), data + nal, data + end);
 			}
@@ -75,8 +75,8 @@ bool strip_parameter_sets(const TrackCodec *codec, const uint8_t *data, size_t s
 }
 } // namespace
 
-bool package_packet(moq_cmaf_packager_t *packager, const TrackCodec *codec, const struct encoder_packet *packet,
-		    uint32_t duration, std::vector<uint8_t> &scratch, moq_bytes_t *out)
+bool packagePacket(moq_cmaf_packager_t *packager, const TrackCodec *codec, const struct encoder_packet *packet,
+		   uint32_t duration, std::vector<uint8_t> &scratch, moq_bytes_t *out)
 {
 	if (!packager || !codec || !packet || !packet->data || packet->size == 0) {
 		return false;
@@ -84,8 +84,8 @@ bool package_packet(moq_cmaf_packager_t *packager, const TrackCodec *codec, cons
 
 	moq_cmaf_packager_sample_t sample = {};
 	sample.data = {packet->data, packet->size};
-	if (codec->cmaf_format == MOQ_CMAF_SAMPLE_NAL_ANNEXB &&
-	    strip_parameter_sets(codec, packet->data, packet->size, scratch)) {
+	if (codec->cmafFormat == MOQ_CMAF_SAMPLE_NAL_ANNEXB &&
+	    stripParameterSets(codec, packet->data, packet->size, scratch)) {
 		if (scratch.empty()) {
 			return false;
 		}

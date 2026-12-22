@@ -4,20 +4,20 @@
 #include <string>
 #include <vector>
 
-struct extra_canvas_info {
+struct ExtraCanvasInfo {
 	std::string name;
 	video_t *video = nullptr;
 	uint32_t width = 0;
 	uint32_t height = 0;
-	uint32_t fps_num = 0;
-	uint32_t fps_den = 1;
+	uint32_t fpsNum = 0;
+	uint32_t fpsDen = 1;
 };
 
-struct extra_canvas_entry {
+struct ExtraCanvasEntry {
 	std::string name;
 	std::string uuid;
 };
 
-std::vector<extra_canvas_entry> extra_canvas_list();
+std::vector<ExtraCanvasEntry> extraCanvasList();
 
-bool extra_canvas_resolve(const char *uuid, extra_canvas_info *info);
+bool extraCanvasResolve(const char *uuid, ExtraCanvasInfo *info);

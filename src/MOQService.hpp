@@ -18,29 +18,29 @@ inline constexpr const char *kContainerCMAF = "cmaf";
 
 inline constexpr const char *kMsfRevisionLatest = "latest";
 
-inline std::string ExtraCanvasSettingKey(const std::string &uuid)
+inline std::string extraCanvasSettingKey(const std::string &uuid)
 {
 	return kSettingExtraCanvasPrefix + uuid;
 }
 
-std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings);
+std::vector<std::string> unavailableExtraCanvases(obs_data_t *settings);
 
 std::vector<moq_msf_revision_t> supportedMsfRevisions();
 
 class MOQService {
 public:
 	std::string server;
-	std::string moq_namespace;
+	std::string moqNamespace;
 
 	MOQService(obs_data_t *settings, obs_service_t *service);
 
-	void Update(obs_data_t *settings);
-	static void Defaults(obs_data_t *settings);
-	static void ApplyEncoderSettings(obs_data_t *video_settings, obs_data_t *audio_settings);
-	static bool Initialize(obs_output_t *output);
-	static obs_properties_t *Properties();
-	const char *GetConnectInfo(enum obs_service_connect_info info);
-	bool CanTryToConnect();
+	void update(obs_data_t *settings);
+	static void defaults(obs_data_t *settings);
+	static void applyEncoderSettings(obs_data_t *videoSettings, obs_data_t *audioSettings);
+	static bool initialize(obs_output_t *output);
+	static obs_properties_t *properties();
+	const char *getConnectInfo(enum obs_service_connect_info info);
+	bool canTryToConnect();
 };
 
-void register_moq_service();
+void registerMOQService();

@@ -10,23 +10,23 @@
 #include <string_view>
 #include <vector>
 
-const char *audio_codecs[] = {"aac", "opus", nullptr};
-const char *video_codecs[] = {"h264", "hevc", "av1", nullptr};
+const char *audioCodecs[] = {"aac", "opus", nullptr};
+const char *videoCodecs[] = {"h264", "hevc", "av1", nullptr};
 
 MOQService::MOQService(obs_data_t *settings, obs_service_t *service)
 {
-	Update(settings);
+	update(settings);
 }
 
-void MOQService::Update(obs_data_t *settings)
+void MOQService::update(obs_data_t *settings)
 {
 	server = obs_data_get_string(settings, "server");
 	// todo: verify that this is the correct key for the namespace
-	moq_namespace = obs_data_get_string(settings, "key");
-	blog(LOG_DEBUG, "[obs-moq] service updated: server='%s' namespace='%s'", server.c_str(), moq_namespace.c_str());
+	moqNamespace = obs_data_get_string(settings, "key");
+	blog(LOG_DEBUG, "[obs-moq] service updated: server='%s' namespace='%s'", server.c_str(), moqNamespace.c_str());
 }
 
-void MOQService::Defaults(obs_data_t *settings)
+void MOQService::defaults(obs_data_t *settings)
 {
 	obs_data_set_default_bool(settings, kSettingSkipTlsVerify, false);
 	obs_data_set_default_int(settings, kSettingDraftVersion, 0);
@@ -43,10 +43,10 @@ std::vector<moq_msf_revision_t> supportedMsfRevisions()
 	return revisions;
 }
 
-std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
+std::vector<std::string> unavailableExtraCanvases(obs_data_t *settings)
 {
 	std::vector<std::string> registered;
-	for (const extra_canvas_entry &entry : extra_canvas_list()) {
+	for (const ExtraCanvasEntry &entry : extraCanvasList()) {
 		registered.push_back(entry.uuid);
 	}
 
@@ -66,11 +66,11 @@ std::vector<std::string> UnavailableExtraCanvases(obs_data_t *settings)
 }
 
 namespace {
-bool add_unavailable_extra_canvases(obs_properties_t *props, obs_property_t *, obs_data_t *settings)
+bool addUnavailableExtraCanvases(obs_properties_t *props, obs_property_t *, obs_data_t *settings)
 {
 	bool added = false;
-	for (const std::string &uuid : UnavailableExtraCanvases(settings)) {
-		const std::string key = ExtraCanvasSettingKey(uuid);
+	for (const std::string &uuid : unavailableExtraCanvases(settings)) {
+		const std::string key = extraCanvasSettingKey(uuid);
 		if (obs_properties_get(props, key.c_str())) {
 			continue;
 		}
@@ -81,16 +81,16 @@ bool add_unavailable_extra_canvases(obs_properties_t *props, obs_property_t *, o
 }
 } // namespace
 
-obs_properties_t *MOQService::Properties()
+obs_properties_t *MOQService::properties()
 {
 	obs_properties_t *ppts = obs_properties_create();
 
 	obs_properties_add_text(ppts, "server", obs_module_text("Service.Server"), OBS_TEXT_DEFAULT);
 	obs_properties_add_text(ppts, "key", obs_module_text("Service.Namespace"), OBS_TEXT_DEFAULT);
 
-	obs_property_t *skip_tls =
+	obs_property_t *skipTls =
 		obs_properties_add_bool(ppts, kSettingSkipTlsVerify, obs_module_text("Service.SkipTlsVerify"));
-	obs_property_set_long_description(skip_tls, obs_module_text("Service.SkipTlsVerify.Desc"));
+	obs_property_set_long_description(skipTls, obs_module_text("Service.SkipTlsVerify.Desc"));
 
 	obs_property_t *draft = obs_properties_add_list(ppts, kSettingDraftVersion,
 							obs_module_text("Service.DraftVersion"), OBS_COMBO_TYPE_LIST,
@@ -123,60 +123,60 @@ obs_properties_t *MOQService::Properties()
 	}
 	obs_property_set_long_description(msfRevision, obs_module_text("Service.MsfRevision.Desc"));
 
-	const std::vector<extra_canvas_entry> canvases = extra_canvas_list();
+	const std::vector<ExtraCanvasEntry> canvases = extraCanvasList();
 	obs_property_t *extra = obs_properties_add_text(ppts, kSettingExtraCanvases,
 							obs_module_text("Service.ExtraCanvas"), OBS_TEXT_INFO);
 	obs_property_set_long_description(extra, obs_module_text(canvases.empty() ? "Service.ExtraCanvas.None"
 										  : "Service.ExtraCanvas.Desc"));
-	obs_property_set_modified_callback(extra, add_unavailable_extra_canvases);
-	for (const extra_canvas_entry &entry : canvases) {
-		obs_properties_add_bool(ppts, ExtraCanvasSettingKey(entry.uuid).c_str(), entry.name.c_str());
+	obs_property_set_modified_callback(extra, addUnavailableExtraCanvases);
+	for (const ExtraCanvasEntry &entry : canvases) {
+		obs_properties_add_bool(ppts, extraCanvasSettingKey(entry.uuid).c_str(), entry.name.c_str());
 	}
 
 	return ppts;
 }
 
 namespace {
-void disable_bframes(obs_data_t *video_settings)
+void disableBframes(obs_data_t *videoSettings)
 {
-	obs_data_set_int(video_settings, "bf", 0);
-	obs_data_set_bool(video_settings, "bframes", false);
+	obs_data_set_int(videoSettings, "bf", 0);
+	obs_data_set_bool(videoSettings, "bframes", false);
 }
 } // namespace
 
 // todo: validate if we need custom encoder settings
-void MOQService::ApplyEncoderSettings(obs_data_t *video_settings, obs_data_t *audio_settings)
+void MOQService::applyEncoderSettings(obs_data_t *videoSettings, obs_data_t *audioSettings)
 {
-	if (video_settings) {
-		disable_bframes(video_settings);
+	if (videoSettings) {
+		disableBframes(videoSettings);
 		//todo: check if this is needed
-		obs_data_set_bool(video_settings, "repeat_headers", true);
-		obs_data_set_int(video_settings, "keyint_sec", 2);
+		obs_data_set_bool(videoSettings, "repeat_headers", true);
+		obs_data_set_int(videoSettings, "keyint_sec", 2);
 	}
 }
 
-bool MOQService::Initialize(obs_output_t *output)
+bool MOQService::initialize(obs_output_t *output)
 {
 	obs_encoder_t *venc = obs_output_get_video_encoder(output);
 	if (!venc) {
 		return true;
 	}
 
-	const char *enc_id = obs_encoder_get_id(venc);
-	if (!enc_id) {
+	const char *encId = obs_encoder_get_id(venc);
+	if (!encId) {
 		return true;
 	}
 
 	OBSDataAutoRelease overrides = obs_data_create();
-	disable_bframes(overrides);
+	disableBframes(overrides);
 
-	const std::string_view encoder_id{enc_id};
-	if (encoder_id == "obs_x264") {
+	const std::string_view encoderId{encId};
+	if (encoderId == "obs_x264") {
 		obs_data_set_string(overrides, "tune", "zerolatency");
 	}
 
 	constexpr std::string_view kVTEncoderIdPrefix{"com.apple.videotoolbox.videoencoder."};
-	if (encoder_id.substr(0, kVTEncoderIdPrefix.size()) == kVTEncoderIdPrefix) {
+	if (encoderId.substr(0, kVTEncoderIdPrefix.size()) == kVTEncoderIdPrefix) {
 		obs_data_set_bool(overrides, "low_latency", true);
 	}
 
@@ -185,24 +185,24 @@ bool MOQService::Initialize(obs_output_t *output)
 	return true;
 }
 
-const char *MOQService::GetConnectInfo(enum obs_service_connect_info info)
+const char *MOQService::getConnectInfo(enum obs_service_connect_info info)
 {
 	switch (info) {
 	case OBS_SERVICE_CONNECT_INFO_SERVER_URL:
 		return server.c_str();
 	case OBS_SERVICE_CONNECT_INFO_STREAM_KEY:
-		return moq_namespace.c_str();
+		return moqNamespace.c_str();
 	default:
 		return nullptr;
 	}
 }
 
-bool MOQService::CanTryToConnect()
+bool MOQService::canTryToConnect()
 {
 	return !server.empty();
 }
 
-void register_moq_service()
+void registerMOQService()
 {
 	struct obs_service_info info = {};
 
@@ -217,13 +217,13 @@ void register_moq_service()
 		delete static_cast<MOQService *>(priv);
 	};
 	info.update = [](void *priv, obs_data_t *settings) {
-		static_cast<MOQService *>(priv)->Update(settings);
+		static_cast<MOQService *>(priv)->update(settings);
 	};
 	info.get_defaults = [](obs_data_t *settings) {
-		MOQService::Defaults(settings);
+		MOQService::defaults(settings);
 	};
 	info.get_properties = [](void *) -> obs_properties_t * {
-		return MOQService::Properties();
+		return MOQService::properties();
 	};
 	info.get_protocol = [](void *) -> const char * {
 		return "MOQ";
@@ -234,25 +234,24 @@ void register_moq_service()
 	info.get_output_type = [](void *) -> const char * {
 		return "moq_output";
 	};
-	info.apply_encoder_settings = [](void *, obs_data_t *video_settings, obs_data_t *audio_settings) {
-		MOQService::ApplyEncoderSettings(video_settings, audio_settings);
+	info.apply_encoder_settings = [](void *, obs_data_t *videoSettings, obs_data_t *audioSettings) {
+		MOQService::applyEncoderSettings(videoSettings, audioSettings);
 	};
 	info.initialize = [](void *, obs_output_t *output) -> bool {
-		return MOQService::Initialize(output);
+		return MOQService::initialize(output);
 	};
 
 	info.get_supported_video_codecs = [](void *) -> const char ** {
-		return video_codecs;
+		return videoCodecs;
 	};
 	info.get_supported_audio_codecs = [](void *) -> const char ** {
-		return audio_codecs;
+		return audioCodecs;
 	};
-	info.can_try_to_connect = [](void *priv_data) -> bool {
-		return static_cast<MOQService *>(priv_data)->CanTryToConnect();
+	info.can_try_to_connect = [](void *privData) -> bool {
+		return static_cast<MOQService *>(privData)->canTryToConnect();
 	};
-	info.get_connect_info = [](void *priv_data, uint32_t type) -> const char * {
-		return static_cast<MOQService *>(priv_data)->GetConnectInfo(
-			static_cast<obs_service_connect_info>(type));
+	info.get_connect_info = [](void *privData, uint32_t type) -> const char * {
+		return static_cast<MOQService *>(privData)->getConnectInfo(static_cast<obs_service_connect_info>(type));
 	};
 
 	obs_register_service(&info);

@@ -26,7 +26,7 @@ OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
 
 bool obs_module_load(void)
 {
-	register_moq_output();
-	register_moq_service();
+	registerMOQOutput();
+	registerMOQService();
 	return true;
 }

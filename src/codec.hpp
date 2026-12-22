@@ -7,13 +7,13 @@
 #include <string_view>
 
 struct TrackCodec {
-	moq_codec_source_format_t source_format;
-	moq_codec_config_format_t config_format;
-	moq_cmaf_sample_entry_t cmaf_entry;
-	moq_cmaf_sample_format_t cmaf_format;
-	const char *sample_entry;
-	bool has_object_type_indication;
-	uint8_t object_type_indication;
+	moq_codec_source_format_t sourceFormat;
+	moq_codec_config_format_t configFormat;
+	moq_cmaf_sample_entry_t cmafEntry;
+	moq_cmaf_sample_format_t cmafFormat;
+	const char *sampleEntry;
+	bool hasObjectTypeIndication;
+	uint8_t objectTypeIndication;
 };
 
 inline constexpr TrackCodec kCodecH264{
@@ -62,25 +62,25 @@ inline constexpr TrackCodec kCodecOpus{
 	0x00,
 };
 
-inline const TrackCodec *ResolveTrackCodec(const char *codec)
+inline const TrackCodec *resolveTrackCodec(const char *codec)
 {
 	if (!codec) {
 		return nullptr;
 	}
-	const std::string_view codec_name{codec};
-	if (codec_name == "h264") {
+	const std::string_view codecName{codec};
+	if (codecName == "h264") {
 		return &kCodecH264;
 	}
-	if (codec_name == "hevc") {
+	if (codecName == "hevc") {
 		return &kCodecH265;
 	}
-	if (codec_name == "av1") {
+	if (codecName == "av1") {
 		return &kCodecAv1;
 	}
-	if (codec_name == "aac") {
+	if (codecName == "aac") {
 		return &kCodecAac;
 	}
-	if (codec_name == "opus") {
+	if (codecName == "opus") {
 		return &kCodecOpus;
 	}
 	return nullptr;

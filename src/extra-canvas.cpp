@@ -1,9 +1,9 @@
 #include "extra-canvas.hpp"
 
 namespace {
-bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
+bool collectSelectableCanvas(void *param, obs_canvas_t *canvas)
 {
-	auto *entries = static_cast<std::vector<extra_canvas_entry> *>(param);
+	auto *entries = static_cast<std::vector<ExtraCanvasEntry> *>(param);
 
 	const uint32_t flags = obs_canvas_get_flags(canvas);
 	if (flags & MAIN) {
@@ -26,14 +26,14 @@ bool collect_selectable_canvas(void *param, obs_canvas_t *canvas)
 }
 } // namespace
 
-std::vector<extra_canvas_entry> extra_canvas_list()
+std::vector<ExtraCanvasEntry> extraCanvasList()
 {
-	std::vector<extra_canvas_entry> entries;
-	obs_enum_canvases(collect_selectable_canvas, &entries);
+	std::vector<ExtraCanvasEntry> entries;
+	obs_enum_canvases(collectSelectableCanvas, &entries);
 	return entries;
 }
 
-bool extra_canvas_resolve(const char *uuid, extra_canvas_info *info)
+bool extraCanvasResolve(const char *uuid, ExtraCanvasInfo *info)
 {
 	if (!info || !uuid || !*uuid) {
 		return false;
@@ -63,8 +63,8 @@ bool extra_canvas_resolve(const char *uuid, extra_canvas_info *info)
 	info->video = video;
 	info->width = video_output_get_width(video);
 	info->height = video_output_get_height(video);
-	info->fps_num = ovi.fps_num;
-	info->fps_den = ovi.fps_den;
+	info->fpsNum = ovi.fps_num;
+	info->fpsDen = ovi.fps_den;
 
-	return info->width && info->height && info->fps_num && info->fps_den;
+	return info->width && info->height && info->fpsNum && info->fpsDen;
 }
