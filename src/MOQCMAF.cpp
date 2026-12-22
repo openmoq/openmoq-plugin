@@ -14,7 +14,6 @@ CMAFPackagerPtr createPackager(const moq_cmaf_packager_cfg_t *cfg, const char *c
 	return CMAFPackagerPtr(packager);
 }
 
-namespace {
 bool isParameterSet(const TrackCodec *codec, uint8_t nalHeader)
 {
 	if (codec == &kCodecH264) {
@@ -73,7 +72,6 @@ bool stripParameterSets(const TrackCodec *codec, const uint8_t *data, size_t siz
 	}
 	return true;
 }
-} // namespace
 
 bool packagePacket(moq_cmaf_packager_t *packager, const TrackCodec *codec, const struct encoder_packet *packet,
 		   uint32_t duration, std::vector<uint8_t> &scratch, moq_bytes_t *out)
