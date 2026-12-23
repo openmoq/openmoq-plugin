@@ -11,8 +11,12 @@
 #include <obs.hpp>
 #include <util/platform.h>
 
+#include <moq/rcbuf.h>
+
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cstdio>
 #include <string_view>
 
 constexpr uint32_t kVideoTimescale = 1000000;
@@ -237,7 +241,7 @@ bool MOQOutput::loadEndpointSettings(obs_service_t *service)
 void MOQOutput::loadContainerSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease settings = obs_service_get_settings(service);
-	cmafEnabled_ = std::string_view{obs_data_get_string(settings, kSettingContainer)} == kContainerCMAF;
+	isCMAFEnabled_ = std::string_view{obs_data_get_string(settings, kSettingContainer)} == kContainerCMAF;
 
 	const std::string_view revisionName{obs_data_get_string(settings, kSettingMsfRevision)};
 	const std::vector<moq_msf_revision_t> revisions = supportedMsfRevisions();
@@ -553,10 +557,10 @@ moq_media_track_t *MOQOutput::createVideoTrack(MOQVideoTrack &vt, moq_media_send
 	moq_media_track_cfg_init(&tcfg);
 	tcfg.name = {reinterpret_cast<const uint8_t *>(vt.name.c_str()), vt.name.size()};
 	tcfg.media_type = MOQ_MEDIA_TYPE_VIDEO;
-	tcfg.packaging = cmafEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
+	tcfg.packaging = isCMAFEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
 	tcfg.codec = {reinterpret_cast<const uint8_t *>(vt.codec.c_str()), vt.codec.size()};
 
-	if (cmafEnabled_) {
+	if (isCMAFEnabled_) {
 		if (!initCMAFVideoPackager(vt)) {
 			return nullptr;
 		}
@@ -624,7 +628,7 @@ moq_media_track_t *MOQOutput::createAudioTrack(moq_media_sender_t *newSender)
 	moq_media_track_cfg_init(&tcfg);
 	tcfg.name = {reinterpret_cast<const uint8_t *>("audio"), 5};
 	tcfg.media_type = MOQ_MEDIA_TYPE_AUDIO;
-	tcfg.packaging = cmafEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
+	tcfg.packaging = isCMAFEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
 	tcfg.codec = {reinterpret_cast<const uint8_t *>(audioCodec_.c_str()), audioCodec_.size()};
 	tcfg.samplerate = audioConf_.samplerate;
 	tcfg.channel_config = {reinterpret_cast<const uint8_t *>(audioConf_.channels.c_str()),
@@ -633,7 +637,7 @@ moq_media_track_t *MOQOutput::createAudioTrack(moq_media_sender_t *newSender)
 	tcfg.has_publisher_priority = true;
 	tcfg.publisher_priority = kAudioPublisherPriority;
 
-	if (cmafEnabled_) {
+	if (isCMAFEnabled_) {
 		if (!initCMAFAudioPackager()) {
 			return nullptr;
 		}
@@ -656,7 +660,7 @@ void MOQOutput::onReady(void *ctx, moq_media_sender_t *sender)
 {
 	MOQOutput *self = static_cast<MOQOutput *>(ctx);
 
-	if (self->stopping_.load()) {
+	if (self->isStopping_.load()) {
 		blog(LOG_INFO, "[obs-moq] session ready ignored: stop in progress");
 		return;
 	}
@@ -670,16 +674,16 @@ void MOQOutput::onReady(void *ctx, moq_media_sender_t *sender)
 	}
 
 	obs_encoder_group_destroy(group);
-	self->running_.store(true);
-	self->gotReady_.store(true);
+	self->isRunning_.store(true);
+	self->isReady_.store(true);
 }
 
 void MOQOutput::onClosed(void *ctx, moq_media_sender_t *sender, bool isFatal, uint64_t fatalCode)
 {
 	MOQOutput *self = static_cast<MOQOutput *>(ctx);
-	if (self->running_.exchange(false)) {
+	if (self->isRunning_.exchange(false)) {
 		obs_output_signal_stop(self->output_, OBS_OUTPUT_DISCONNECTED);
-	} else if (!self->gotReady_.load() && !self->stopping_.load()) {
+	} else if (!self->isReady_.load() && !self->isStopping_.load()) {
 		obs_output_set_last_error(self->output_, obs_module_text("Error.Connect"));
 		obs_output_signal_stop(self->output_, OBS_OUTPUT_CONNECT_FAILED);
 	}
@@ -688,7 +692,7 @@ void MOQOutput::onClosed(void *ctx, moq_media_sender_t *sender, bool isFatal, ui
 void MOQOutput::onTrackClosed(void *ctx, moq_media_sender_t *sender, moq_media_track_t *track)
 {
 	MOQOutput *self = static_cast<MOQOutput *>(ctx);
-	if (self->running_.exchange(false)) {
+	if (self->isRunning_.exchange(false)) {
 		obs_output_signal_stop(self->output_, OBS_OUTPUT_DISCONNECTED);
 	}
 }
@@ -792,7 +796,7 @@ bool MOQOutput::start()
 	if (startStopThread_.joinable()) {
 		startStopThread_.join();
 	}
-	stopping_.store(true);
+	isStopping_.store(true);
 	destroySender();
 
 	if (!resolveServiceConfig()) {
@@ -820,9 +824,9 @@ bool MOQOutput::start()
 		return false;
 	}
 
-	running_.store(false);
-	gotReady_.store(false);
-	stopping_.store(false);
+	isRunning_.store(false);
+	isReady_.store(false);
+	isStopping_.store(false);
 	totalBytesSent_.store(0);
 	connectTimeMs_.store(0);
 	startTimeNs_ = os_gettime_ns();
@@ -840,14 +844,14 @@ bool MOQOutput::start()
 
 void MOQOutput::stop(bool signal, int code)
 {
-	stopping_.store(true);
+	isStopping_.store(true);
 
 	std::lock_guard<std::mutex> lock(startStopMutex_);
 	if (startStopThread_.joinable()) {
 		startStopThread_.join();
 	}
 
-	bool wasRunning = running_.exchange(false);
+	bool wasRunning = isRunning_.exchange(false);
 
 	if (signal) {
 		obs_output_signal_stop(output_, code);
@@ -898,10 +902,10 @@ void MOQOutput::writeMediaObject(moq_media_track_t *track, struct encoder_packet
 	}
 
 	// pts/dts advance by timebase_num per frame, so they are already in 1/timebase_den units.
-	const uint64_t ptsUsec = util_mul_div64(static_cast<uint64_t>(packet->pts), 1000000ull,
-						static_cast<uint64_t>(packet->timebase_den));
-	const uint64_t dtsUsec = util_mul_div64(static_cast<uint64_t>(packet->dts), 1000000ull,
-						static_cast<uint64_t>(packet->timebase_den));
+	const uint64_t ptsUs = util_mul_div64(static_cast<uint64_t>(packet->pts), 1000000ull,
+					      static_cast<uint64_t>(packet->timebase_den));
+	const uint64_t dtsUs = util_mul_div64(static_cast<uint64_t>(packet->dts), 1000000ull,
+					      static_cast<uint64_t>(packet->timebase_den));
 
 	moq_media_send_object_t obj = {};
 	obj.struct_size = sizeof(obj);
@@ -910,8 +914,8 @@ void MOQOutput::writeMediaObject(moq_media_track_t *track, struct encoder_packet
 	obj.is_sync = isSync;
 	obj.starts_group = startsGroup;
 	obj.ends_group = endsGroup;
-	obj.presentation_time_us = ptsUsec;
-	obj.decode_time_us = dtsUsec;
+	obj.presentation_time_us = ptsUs;
+	obj.decode_time_us = dtsUs;
 
 	const int64_t captureUs = static_cast<int64_t>(packet->sys_dts_usec) + epochOffsetUs_;
 	if (epochOffsetUs_ > 0 && captureUs > 0 && static_cast<uint64_t>(captureUs) <= MOQ_QUIC_VARINT_MAX) {
@@ -919,7 +923,7 @@ void MOQOutput::writeMediaObject(moq_media_track_t *track, struct encoder_packet
 		obj.capture_time_us = static_cast<uint64_t>(captureUs);
 	}
 
-	if (cmafEnabled_ && startsGroup) {
+	if (isCMAFEnabled_ && startsGroup) {
 		obj.has_sap_type = true;
 		obj.sap_type = MOQ_SAP_TYPE_1;
 	}
@@ -952,7 +956,7 @@ void MOQOutput::sendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet
 	moq_bytes_t fragment = {packet->data, packet->size};
 	struct encoder_packet reframed = {};
 	bool didReframe = false;
-	if (cmafEnabled_) {
+	if (isCMAFEnabled_) {
 		if (!packagePacket(vt.packager.get(), vt.trackCodec, packet, vt.sampleDuration, cmafScratch_,
 				   &fragment)) {
 			blog(LOG_DEBUG, "[obs-moq] dropping a packet that could not be packaged");
@@ -977,8 +981,8 @@ void MOQOutput::sendAudioPacket(struct encoder_packet *packet, bool startsGroup,
 	}
 
 	moq_bytes_t fragment = {packet->data, packet->size};
-	if (cmafEnabled_ && !packagePacket(audioPackager_.get(), audioTrackCodec_, packet, audioConf_.frameSize,
-					   cmafScratch_, &fragment)) {
+	if (isCMAFEnabled_ && !packagePacket(audioPackager_.get(), audioTrackCodec_, packet, audioConf_.frameSize,
+					     cmafScratch_, &fragment)) {
 		blog(LOG_DEBUG, "[obs-moq] dropping a packet that could not be packaged");
 		return;
 	}
@@ -993,7 +997,7 @@ void MOQOutput::data(struct encoder_packet *packet)
 		return;
 	}
 
-	if (!running_.load()) {
+	if (!isRunning_.load()) {
 		return;
 	}
 
@@ -1073,7 +1077,7 @@ void registerMOQOutput()
 		return static_cast<MOQOutput *>(privData)->getTotalBytes();
 	};
 	info.get_connect_time_ms = [](void *privData) -> int {
-		return static_cast<MOQOutput *>(privData)->getConnectTime();
+		return static_cast<MOQOutput *>(privData)->getConnectTimeMs();
 	};
 
 	obs_register_output(&info);

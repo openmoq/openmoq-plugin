@@ -1,6 +1,7 @@
 #pragma once
 #include <obs-module.h>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 

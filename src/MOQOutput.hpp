@@ -5,12 +5,12 @@
 #include <moq/media_object.h>
 #include <moq/media_sender.h>
 #include <moq/msf.h>
-#include <moq/rcbuf.h>
 #include <moq/url.h>
 #include <moq/wire.h>
 
 #include <atomic>
-#include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -78,7 +78,7 @@ public:
 
 	size_t getTotalBytes() { return totalBytesSent_; }
 
-	int getConnectTime() { return connectTimeMs_; }
+	int getConnectTimeMs() { return connectTimeMs_; }
 
 private:
 	void startThread();
@@ -123,9 +123,9 @@ private:
 
 	int64_t epochOffsetUs_ = 0;
 
-	std::atomic<bool> stopping_{false};
-	std::atomic<bool> running_{false};
-	std::atomic<bool> gotReady_{false};
+	std::atomic<bool> isStopping_{false};
+	std::atomic<bool> isRunning_{false};
+	std::atomic<bool> isReady_{false};
 
 	std::vector<obs_encoder_t *> extraEncoders_;
 	std::vector<std::string> extraCanvasNames_;
@@ -148,7 +148,7 @@ private:
 	std::vector<MOQVideoTrack> videoTracks_;
 	moq_media_track_t *audioTrack_ = nullptr;
 
-	bool cmafEnabled_ = false;
+	bool isCMAFEnabled_ = false;
 	moq_msf_revision_t msfRevision_{};
 
 	uint32_t audioGroupFrames_ = 0;

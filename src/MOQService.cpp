@@ -212,11 +212,11 @@ void registerMOQService()
 	info.create = [](obs_data_t *settings, obs_service_t *service) -> void * {
 		return new MOQService(settings, service);
 	};
-	info.destroy = [](void *priv) {
-		delete static_cast<MOQService *>(priv);
+	info.destroy = [](void *privData) {
+		delete static_cast<MOQService *>(privData);
 	};
-	info.update = [](void *priv, obs_data_t *settings) {
-		static_cast<MOQService *>(priv)->update(settings);
+	info.update = [](void *privData, obs_data_t *settings) {
+		static_cast<MOQService *>(privData)->update(settings);
 	};
 	info.get_defaults = [](obs_data_t *settings) {
 		MOQService::defaults(settings);
@@ -227,8 +227,8 @@ void registerMOQService()
 	info.get_protocol = [](void *) -> const char * {
 		return "MOQ";
 	};
-	info.get_url = [](void *priv) -> const char * {
-		return static_cast<MOQService *>(priv)->server.c_str();
+	info.get_url = [](void *privData) -> const char * {
+		return static_cast<MOQService *>(privData)->server.c_str();
 	};
 	info.get_output_type = [](void *) -> const char * {
 		return "moq_output";

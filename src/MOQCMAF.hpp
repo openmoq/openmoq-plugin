@@ -5,7 +5,6 @@
 
 #include <obs-module.h>
 
-#include <cstddef>
 #include <cstdint>
 #include <vector>
 
