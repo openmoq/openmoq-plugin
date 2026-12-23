@@ -7,13 +7,13 @@
 #include <string_view>
 
 struct TrackCodec {
-	moq_codec_source_format_t sourceFormat;
-	moq_codec_config_format_t configFormat;
-	moq_cmaf_sample_entry_t cmafEntry;
-	moq_cmaf_sample_format_t cmafFormat;
-	const char *sampleEntry;
-	bool hasObjectTypeIndication;
-	uint8_t objectTypeIndication;
+	moq_codec_source_format_t sourceFormat = {};
+	moq_codec_config_format_t configFormat = {};
+	moq_cmaf_sample_entry_t cmafEntry = {};
+	moq_cmaf_sample_format_t cmafFormat = {};
+	const char *sampleEntry = nullptr;
+	bool hasObjectTypeIndication = false;
+	uint8_t objectTypeIndication = 0;
 };
 
 inline constexpr TrackCodec kCodecH264{

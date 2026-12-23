@@ -111,7 +111,7 @@ private:
 	static void onClosed(void *ctx, moq_media_sender_t *sender, bool isFatal, uint64_t fatalCode);
 	static void onTrackClosed(void *ctx, moq_media_sender_t *sender, moq_media_track_t *track);
 
-	obs_output_t *output_;
+	obs_output_t *output_ = nullptr;
 
 	std::mutex startStopMutex_;
 	std::mutex senderMutex_;
