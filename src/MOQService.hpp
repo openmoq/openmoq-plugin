@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+inline constexpr const char *kSettingServer = "server";
+inline constexpr const char *kSettingKey = "key";
 inline constexpr const char *kSettingSkipTlsVerify = "skip_tls_verify";
 inline constexpr const char *kSettingDraftVersion = "draft_version";
 inline constexpr const char *kSettingContainer = "container";

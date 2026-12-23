@@ -122,7 +122,7 @@ bool MOQOutput::splitNamespace(std::string &error)
 		if (sep) {
 			if (i > start) {
 				if (nsBytes_.size() == kMaxNamespaceFields) {
-					error = "more than 32 fields";
+					error = "more than " + std::to_string(kMaxNamespaceFields) + " fields";
 					return false;
 				}
 				size_t len = i - start;
@@ -626,7 +626,7 @@ moq_media_track_t *MOQOutput::createAudioTrack(moq_media_sender_t *newSender)
 {
 	moq_media_track_cfg_t tcfg = {};
 	moq_media_track_cfg_init(&tcfg);
-	tcfg.name = {reinterpret_cast<const uint8_t *>("audio"), 5};
+	tcfg.name = moq_bytes_cstr("audio");
 	tcfg.media_type = MOQ_MEDIA_TYPE_AUDIO;
 	tcfg.packaging = isCMAFEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
 	tcfg.codec = {reinterpret_cast<const uint8_t *>(audioCodec_.c_str()), audioCodec_.size()};

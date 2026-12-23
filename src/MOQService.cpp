@@ -20,8 +20,8 @@ MOQService::MOQService(obs_data_t *settings, obs_service_t *service)
 
 void MOQService::update(obs_data_t *settings)
 {
-	server = obs_data_get_string(settings, "server");
-	moqNamespace = obs_data_get_string(settings, "key");
+	server = obs_data_get_string(settings, kSettingServer);
+	moqNamespace = obs_data_get_string(settings, kSettingKey);
 	blog(LOG_DEBUG, "[obs-moq] service updated: server='%s' namespace='%s'", server.c_str(), moqNamespace.c_str());
 }
 
@@ -84,8 +84,8 @@ obs_properties_t *MOQService::properties()
 {
 	obs_properties_t *ppts = obs_properties_create();
 
-	obs_properties_add_text(ppts, "server", obs_module_text("Service.Server"), OBS_TEXT_DEFAULT);
-	obs_properties_add_text(ppts, "key", obs_module_text("Service.Namespace"), OBS_TEXT_DEFAULT);
+	obs_properties_add_text(ppts, kSettingServer, obs_module_text("Service.Server"), OBS_TEXT_DEFAULT);
+	obs_properties_add_text(ppts, kSettingKey, obs_module_text("Service.Namespace"), OBS_TEXT_DEFAULT);
 
 	obs_property_t *skipTls =
 		obs_properties_add_bool(ppts, kSettingSkipTlsVerify, obs_module_text("Service.SkipTlsVerify"));
