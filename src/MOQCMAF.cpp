@@ -7,7 +7,8 @@ CMAFPackagerPtr createPackager(const moq_cmaf_packager_cfg_t *cfg, const char *c
 	moq_cmaf_packager_t *packager = nullptr;
 	const moq_result_t rc = moq_cmaf_packager_create(nullptr, cfg, &packager);
 	if (rc != MOQ_OK) {
-		blog(LOG_WARNING, "[obs-moq] CMAF: packager init failed for '%s': %s", codec, moq_strerror(rc));
+		blog(LOG_WARNING, "[obs-moq] CMAF: failed to create the packager for '%s': %s", codec,
+		     moq_strerror(rc));
 		return nullptr;
 	}
 
@@ -97,7 +98,7 @@ bool packagePacket(moq_cmaf_packager_t *packager, const TrackCodec *codec, const
 
 	const moq_result_t rc = moq_cmaf_packager_write(packager, &sample, 1, out);
 	if (rc != MOQ_OK) {
-		blog(LOG_DEBUG, "[obs-moq] CMAF: packager write failed: %s", moq_strerror(rc));
+		blog(LOG_DEBUG, "[obs-moq] CMAF: failed to write the packet: %s", moq_strerror(rc));
 		return false;
 	}
 

@@ -264,7 +264,7 @@ bool MOQOutput::initCMAFVideoPackager(MOQVideoTrack &vt)
 	cfg.timescale = kCMAFVideoTimescale;
 	cfg.width = vt.conf.videoWidth;
 	cfg.height = vt.conf.videoHeight;
-	// OBS advances pts/dts by fps_den per frame, so they are already in 1/fps_num units.
+	// pts/dts advance by fps_den per frame, so they are already in 1/fps_num units.
 	cfg.source_timebase_num = 1;
 	cfg.source_timebase_den = vt.conf.fpsNum;
 	cfg.rebase_timestamps = true;
@@ -665,7 +665,7 @@ void MOQOutput::onReady(void *ctx, moq_media_sender_t *sender)
 	obs_encoder_group_t *group = self->createEncoderGroup();
 	if (!obs_output_begin_data_capture(self->output_, 0)) {
 		obs_encoder_group_destroy(group);
-		blog(LOG_WARNING, "[obs-moq] obs_output_begin_data_capture failed");
+		blog(LOG_ERROR, "[obs-moq] failed to begin data capture");
 		return;
 	}
 
@@ -728,7 +728,7 @@ bool MOQOutput::connect()
 	moq_media_sender_t *mediaSender = nullptr;
 	moq_result_t createResult = moq_media_sender_create(&scfg, &mediaSender);
 	if (createResult != MOQ_OK) {
-		blog(LOG_WARNING, "[obs-moq] moq_media_sender_create failed: %d", static_cast<int>(createResult));
+		blog(LOG_WARNING, "[obs-moq] failed to create the media sender: %s", moq_strerror(createResult));
 		const char *error = (createResult == MOQ_ERR_UNSUPPORTED && endpointConf_.draftVersion)
 					    ? "Error.UnsupportedVersion"
 					    : "Error.Connect";
@@ -787,7 +787,7 @@ bool MOQOutput::start()
 {
 	std::lock_guard<std::mutex> lock(startStopMutex_);
 
-	blog(LOG_INFO, "[obs-moq] Start() requested");
+	blog(LOG_INFO, "[obs-moq] start() requested");
 
 	if (startStopThread_.joinable()) {
 		startStopThread_.join();
@@ -796,7 +796,7 @@ bool MOQOutput::start()
 	destroySender();
 
 	if (!resolveServiceConfig()) {
-		blog(LOG_WARNING, "[obs-moq] failed to resolve service config");
+		blog(LOG_ERROR, "[obs-moq] failed to resolve service config");
 		return false;
 	}
 
@@ -893,11 +893,11 @@ void MOQOutput::writeMediaObject(moq_media_track_t *track, struct encoder_packet
 	// moq_rcbuf_create will copy the data into a new rcbuf, and increment the refcount.
 	// We will need to decref it after sending, or if we don't send it.
 	if (moq_rcbuf_create(moq_alloc_default(), data, size, &payload) != MOQ_OK) {
-		blog(LOG_WARNING, "[obs-moq] rcbuf alloc failed");
+		blog(LOG_WARNING, "[obs-moq] failed to allocate the payload buffer");
 		return;
 	}
 
-	// OBS advances pts/dts by timebase_num per frame, so they are already in 1/timebase_den units.
+	// pts/dts advance by timebase_num per frame, so they are already in 1/timebase_den units.
 	const uint64_t ptsUsec = util_mul_div64(static_cast<uint64_t>(packet->pts), 1000000ull,
 						static_cast<uint64_t>(packet->timebase_den));
 	const uint64_t dtsUsec = util_mul_div64(static_cast<uint64_t>(packet->dts), 1000000ull,
@@ -1018,20 +1018,20 @@ void MOQOutput::data(struct encoder_packet *packet)
 
 void MOQOutput::startThread()
 {
-	blog(LOG_INFO, "[obs-moq] Starting");
+	blog(LOG_INFO, "[obs-moq] starting");
 
 	if (!loadVideoTracks()) {
-		blog(LOG_WARNING, "[obs-moq] failed to configure video tracks");
+		blog(LOG_ERROR, "[obs-moq] failed to configure video tracks");
 		return;
 	}
 
 	if (!loadAudioEncoderSettings()) {
-		blog(LOG_WARNING, "[obs-moq] failed to configure audio track");
+		blog(LOG_ERROR, "[obs-moq] failed to configure audio track");
 		return;
 	}
 
 	if (!connect()) {
-		blog(LOG_WARNING, "[obs-moq] failed to connect");
+		blog(LOG_ERROR, "[obs-moq] failed to connect");
 		return;
 	}
 }

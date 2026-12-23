@@ -21,7 +21,6 @@ MOQService::MOQService(obs_data_t *settings, obs_service_t *service)
 void MOQService::update(obs_data_t *settings)
 {
 	server = obs_data_get_string(settings, "server");
-	// todo: verify that this is the correct key for the namespace
 	moqNamespace = obs_data_get_string(settings, "key");
 	blog(LOG_DEBUG, "[obs-moq] service updated: server='%s' namespace='%s'", server.c_str(), moqNamespace.c_str());
 }
