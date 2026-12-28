@@ -29,7 +29,6 @@ void MOQService::defaults(obs_data_t *settings)
 {
 	obs_data_set_default_bool(settings, kSettingSkipTlsVerify, false);
 	obs_data_set_default_int(settings, kSettingDraftVersion, 0);
-	obs_data_set_default_string(settings, kSettingContainer, kContainerLOC);
 	obs_data_set_default_string(settings, kSettingMsfRevision, kMsfRevisionLatest);
 }
 
@@ -104,13 +103,6 @@ obs_properties_t *MOQService::properties()
 		obs_property_list_add_int(draft, std::to_string(version).c_str(), version);
 	}
 	obs_property_set_long_description(draft, obs_module_text("Service.DraftVersion.Desc"));
-
-	obs_property_t *container = obs_properties_add_list(ppts, kSettingContainer,
-							    obs_module_text("Service.Container"), OBS_COMBO_TYPE_LIST,
-							    OBS_COMBO_FORMAT_STRING);
-	obs_property_list_add_string(container, "LOC", kContainerLOC);
-	obs_property_list_add_string(container, "CMAF", kContainerCMAF);
-	obs_property_set_long_description(container, obs_module_text("Service.Container.Desc"));
 
 	obs_property_t *msfRevision = obs_properties_add_list(ppts, kSettingMsfRevision,
 							      obs_module_text("Service.MsfRevision"),

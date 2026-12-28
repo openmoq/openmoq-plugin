@@ -3,7 +3,6 @@
 #include "Codec.hpp"
 #include "CodecSignaling.hpp"
 #include "ExtraCanvas.hpp"
-#include "MOQCMAF.hpp"
 #include "MOQService.hpp"
 
 #include <obs-avc.h>
@@ -21,8 +20,6 @@
 
 constexpr uint32_t kVideoTimescale = 1000000;
 constexpr uint64_t kMOQHandshakeTimeoutUs = 5000000;
-
-constexpr uint32_t kCMAFVideoTimescale = 90000;
 
 constexpr uint64_t kAudioGroupFramesMax = 1024;
 constexpr uint64_t kAudioGroupDefaultSec = 1;
@@ -199,10 +196,8 @@ bool MOQOutput::loadAudioEncoderSettings()
 	uint8_t *extra = nullptr;
 	size_t extraSize = 0;
 	obs_encoder_get_extra_data(aenc, &extra, &extraSize);
-	audioInitData_ = buildInitData(codec, extra, extraSize);
-	locAudioInitData_.assign(extra, extra + extraSize);
-	audioCodec_ = buildCodecString(codec, audioInitData_);
-	audioTrackCodec_ = resolveTrackCodec(codec);
+	audioInitData_.assign(extra, extra + extraSize);
+	audioCodec_ = buildCodecString(codec, buildInitData(codec, extra, extraSize));
 
 	resolveAudioGroupFrames(aenc);
 
@@ -212,7 +207,6 @@ bool MOQOutput::loadAudioEncoderSettings()
 void MOQOutput::resolveAudioGroupFrames(obs_encoder_t *aenc)
 {
 	const size_t frameSize = obs_encoder_get_frame_size(aenc);
-	audioConf_.frameSize = static_cast<uint32_t>(frameSize);
 	const uint32_t keyintSec = videoTracks_.empty() ? 0 : videoTracks_.front().conf.keyintSec;
 	const uint64_t groupSec = keyintSec ? keyintSec : kAudioGroupDefaultSec;
 	audioGroupFrames_ = 1;
@@ -238,11 +232,9 @@ bool MOQOutput::loadEndpointSettings(obs_service_t *service)
 	return true;
 }
 
-void MOQOutput::loadContainerSettings(obs_service_t *service)
+void MOQOutput::loadMsfSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease settings = obs_service_get_settings(service);
-	isCMAFEnabled_ = std::string_view{obs_data_get_string(settings, kSettingContainer)} == kContainerCMAF;
-
 	const std::string_view revisionName{obs_data_get_string(settings, kSettingMsfRevision)};
 	const std::vector<moq_msf_revision_t> revisions = supportedMsfRevisions();
 	auto match = std::find_if(revisions.begin(), revisions.end(), [revisionName](moq_msf_revision_t revision) {
@@ -250,75 +242,6 @@ void MOQOutput::loadContainerSettings(obs_service_t *service)
 	});
 
 	msfRevision_ = match != revisions.end() ? *match : revisions.front();
-}
-
-bool MOQOutput::initCMAFVideoPackager(MOQVideoTrack &vt)
-{
-	if (!vt.trackCodec) {
-		blog(LOG_WARNING, "[obs-moq] CMAF: unsupported video codec");
-		obs_output_set_last_error(output_, obs_module_text("Error.NoVideoEncoder"));
-		return false;
-	}
-
-	moq_cmaf_packager_cfg_t cfg = {};
-	moq_cmaf_packager_cfg_init(&cfg);
-	cfg.sample_entry = vt.trackCodec->cmafEntry;
-	cfg.sample_format = vt.trackCodec->cmafFormat;
-	cfg.codec_config = {vt.initData.data(), vt.initData.size()};
-	cfg.timescale = kCMAFVideoTimescale;
-	cfg.width = vt.conf.videoWidth;
-	cfg.height = vt.conf.videoHeight;
-	// pts/dts advance by fps_den per frame, so they are already in 1/fps_num units.
-	cfg.source_timebase_num = 1;
-	cfg.source_timebase_den = vt.conf.fpsNum;
-	cfg.rebase_timestamps = true;
-
-	vt.sampleDuration = vt.conf.fpsNum ? static_cast<uint32_t>(static_cast<uint64_t>(kCMAFVideoTimescale) *
-								   vt.conf.fpsDen / vt.conf.fpsNum)
-					   : 0;
-	if (vt.sampleDuration == 0) {
-		vt.sampleDuration = 1;
-	}
-
-	vt.packager = createPackager(&cfg, vt.trackCodec->sampleEntry);
-	if (!vt.packager) {
-		obs_output_set_last_error(output_, obs_module_text("Error.NoVideoEncoder"));
-		return false;
-	}
-	return true;
-}
-
-bool MOQOutput::initCMAFAudioPackager()
-{
-	if (!audioTrackCodec_) {
-		blog(LOG_WARNING, "[obs-moq] CMAF: unsupported audio codec");
-		obs_output_set_last_error(output_, obs_module_text("Error.NoAudioEncoder"));
-		return false;
-	}
-
-	moq_cmaf_packager_cfg_t cfg = {};
-	moq_cmaf_packager_cfg_init(&cfg);
-	if (audioConf_.frameSize == 0) {
-		blog(LOG_WARNING, "[obs-moq] CMAF: the audio encoder does not report a frame size");
-		obs_output_set_last_error(output_, obs_module_text("Error.NoAudioEncoder"));
-		return false;
-	}
-
-	cfg.sample_entry = audioTrackCodec_->cmafEntry;
-	cfg.sample_format = audioTrackCodec_->cmafFormat;
-	cfg.codec_config = {audioInitData_.data(), audioInitData_.size()};
-	cfg.timescale = 0;
-	cfg.samplerate = audioConf_.samplerate;
-	cfg.channel_count = audioConf_.channelCount;
-	cfg.avg_bitrate = static_cast<uint32_t>(audioConf_.bitrate);
-	cfg.rebase_timestamps = true;
-
-	audioPackager_ = createPackager(&cfg, audioTrackCodec_->sampleEntry);
-	if (!audioPackager_) {
-		obs_output_set_last_error(output_, obs_module_text("Error.NoAudioEncoder"));
-		return false;
-	}
-	return true;
 }
 
 namespace {
@@ -518,7 +441,7 @@ bool MOQOutput::resolveServiceConfig()
 		return false;
 	}
 
-	loadContainerSettings(service);
+	loadMsfSettings(service);
 
 	const char *server = obs_service_get_connect_info(service, OBS_SERVICE_CONNECT_INFO_SERVER_URL);
 	if (server && *server) {
@@ -557,21 +480,11 @@ moq_media_track_t *MOQOutput::createVideoTrack(MOQVideoTrack &vt, moq_media_send
 	moq_media_track_cfg_init(&tcfg);
 	tcfg.name = {reinterpret_cast<const uint8_t *>(vt.name.c_str()), vt.name.size()};
 	tcfg.media_type = MOQ_MEDIA_TYPE_VIDEO;
-	tcfg.packaging = isCMAFEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
+	tcfg.packaging = MOQ_MEDIA_PACKAGING_RAW;
 	tcfg.codec = {reinterpret_cast<const uint8_t *>(vt.codec.c_str()), vt.codec.size()};
 
-	if (isCMAFEnabled_) {
-		if (!initCMAFVideoPackager(vt)) {
-			return nullptr;
-		}
-
-		tcfg.init_data = moq_cmaf_packager_init_segment(vt.packager.get());
-		tcfg.timescale = moq_cmaf_packager_timescale(vt.packager.get());
-	} else {
-		tcfg.init_data = {vt.initData.data(), vt.initData.size()};
-		tcfg.timescale = kVideoTimescale;
-	}
-
+	tcfg.init_data = {vt.initData.data(), vt.initData.size()};
+	tcfg.timescale = kVideoTimescale;
 	tcfg.is_live = true;
 	tcfg.width = vt.conf.videoWidth;
 	tcfg.height = vt.conf.videoHeight;
@@ -613,7 +526,6 @@ moq_media_track_t *MOQOutput::createVideoTrackFromPacket(MOQVideoTrack &vt, moq_
 	moq_media_track_t *newTrack = createVideoTrack(vt, curSender);
 	if (!newTrack) {
 		blog(LOG_WARNING, "[obs-moq] failed to create track '%s' from first frame", vt.name.c_str());
-		vt.packager.reset();
 		return nullptr;
 	}
 
@@ -628,7 +540,7 @@ moq_media_track_t *MOQOutput::createAudioTrack(moq_media_sender_t *newSender)
 	moq_media_track_cfg_init(&tcfg);
 	tcfg.name = moq_bytes_cstr("audio");
 	tcfg.media_type = MOQ_MEDIA_TYPE_AUDIO;
-	tcfg.packaging = isCMAFEnabled_ ? MOQ_MEDIA_PACKAGING_CMAF : MOQ_MEDIA_PACKAGING_RAW;
+	tcfg.packaging = MOQ_MEDIA_PACKAGING_RAW;
 	tcfg.codec = {reinterpret_cast<const uint8_t *>(audioCodec_.c_str()), audioCodec_.size()};
 	tcfg.samplerate = audioConf_.samplerate;
 	tcfg.channel_config = {reinterpret_cast<const uint8_t *>(audioConf_.channels.c_str()),
@@ -636,17 +548,7 @@ moq_media_track_t *MOQOutput::createAudioTrack(moq_media_sender_t *newSender)
 	tcfg.bitrate = audioConf_.bitrate;
 	tcfg.has_publisher_priority = true;
 	tcfg.publisher_priority = kAudioPublisherPriority;
-
-	if (isCMAFEnabled_) {
-		if (!initCMAFAudioPackager()) {
-			return nullptr;
-		}
-
-		tcfg.init_data = moq_cmaf_packager_init_segment(audioPackager_.get());
-		tcfg.timescale = moq_cmaf_packager_timescale(audioPackager_.get());
-	} else {
-		tcfg.init_data = {locAudioInitData_.data(), locAudioInitData_.size()};
-	}
+	tcfg.init_data = {audioInitData_.data(), audioInitData_.size()};
 
 	moq_media_track_t *newTrack = nullptr;
 	moq_result_t result = moq_media_sender_add_track(newSender, &tcfg, &newTrack);
@@ -861,8 +763,6 @@ void MOQOutput::stop(bool signal, int code)
 
 	destroySender();
 
-	audioPackager_.reset();
-
 	releaseExtraVideo();
 }
 
@@ -923,11 +823,6 @@ void MOQOutput::writeMediaObject(moq_media_track_t *track, struct encoder_packet
 		obj.capture_time_us = static_cast<uint64_t>(captureUs);
 	}
 
-	if (isCMAFEnabled_ && startsGroup) {
-		obj.has_sap_type = true;
-		obj.sap_type = MOQ_SAP_TYPE_1;
-	}
-
 	if (moq_media_sender_write(sender_, track, &obj) != MOQ_OK) {
 		moq_rcbuf_decref(payload);
 		return;
@@ -953,21 +848,11 @@ void MOQOutput::sendVideoPacket(MOQVideoTrack &vt, struct encoder_packet *packet
 		}
 	}
 
-	moq_bytes_t fragment = {packet->data, packet->size};
 	struct encoder_packet reframed = {};
-	bool didReframe = false;
-	if (isCMAFEnabled_) {
-		if (!packagePacket(vt.packager.get(), vt.trackCodec, packet, vt.sampleDuration, cmafScratch_,
-				   &fragment)) {
-			blog(LOG_DEBUG, "[obs-moq] dropping a packet that could not be packaged");
-			return;
-		}
-	} else if (reframeAnnexB(vt.trackCodec, packet, &reframed)) {
-		didReframe = true;
-		fragment = {reframed.data, reframed.size};
-	}
+	const bool didReframe = reframeAnnexB(vt.trackCodec, packet, &reframed);
+	const struct encoder_packet *payload = didReframe ? &reframed : packet;
 
-	writeMediaObject(vt.track, packet, fragment.data, fragment.len, packet->keyframe, packet->keyframe, false);
+	writeMediaObject(vt.track, packet, payload->data, payload->size, packet->keyframe, packet->keyframe, false);
 
 	if (didReframe) {
 		obs_encoder_packet_release(&reframed);
@@ -980,14 +865,7 @@ void MOQOutput::sendAudioPacket(struct encoder_packet *packet, bool startsGroup,
 		return;
 	}
 
-	moq_bytes_t fragment = {packet->data, packet->size};
-	if (isCMAFEnabled_ && !packagePacket(audioPackager_.get(), audioTrackCodec_, packet, audioConf_.frameSize,
-					     cmafScratch_, &fragment)) {
-		blog(LOG_DEBUG, "[obs-moq] dropping a packet that could not be packaged");
-		return;
-	}
-
-	writeMediaObject(audioTrack_, packet, fragment.data, fragment.len, true, startsGroup, endsGroup);
+	writeMediaObject(audioTrack_, packet, packet->data, packet->size, true, startsGroup, endsGroup);
 }
 
 void MOQOutput::data(struct encoder_packet *packet)

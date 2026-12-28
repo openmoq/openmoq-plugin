@@ -10,13 +10,9 @@ inline constexpr const char *kSettingServer = "server";
 inline constexpr const char *kSettingKey = "key";
 inline constexpr const char *kSettingSkipTlsVerify = "skip_tls_verify";
 inline constexpr const char *kSettingDraftVersion = "draft_version";
-inline constexpr const char *kSettingContainer = "container";
 inline constexpr const char *kSettingMsfRevision = "msf_revision";
 inline constexpr const char *kSettingExtraCanvases = "extra_canvases";
 inline constexpr const char *kSettingExtraCanvasPrefix = "extra_canvas_";
-
-inline constexpr const char *kContainerLOC = "loc";
-inline constexpr const char *kContainerCMAF = "cmaf";
 
 inline constexpr const char *kMsfRevisionLatest = "latest";
 
