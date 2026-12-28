@@ -1,19 +1,19 @@
 #pragma once
 
-#include <cstdint>
-#include <cstring>
-
 #include <moq/cmaf_packager.h>
 #include <moq/codec_signaling.h>
 
+#include <cstdint>
+#include <string_view>
+
 struct TrackCodec {
-	moq_codec_source_format_t source_format;
-	moq_codec_config_format_t config_format;
-	moq_cmaf_sample_entry_t cmaf_entry;
-	moq_cmaf_sample_format_t cmaf_format;
-	const char *sample_entry;
-	bool has_object_type_indication;
-	uint8_t object_type_indication;
+	moq_codec_source_format_t sourceFormat = {};
+	moq_codec_config_format_t configFormat = {};
+	moq_cmaf_sample_entry_t cmafEntry = {};
+	moq_cmaf_sample_format_t cmafFormat = {};
+	const char *sampleEntry = nullptr;
+	bool hasObjectTypeIndication = false;
+	uint8_t objectTypeIndication = 0;
 };
 
 inline constexpr TrackCodec kCodecH264{
@@ -62,19 +62,26 @@ inline constexpr TrackCodec kCodecOpus{
 	0x00,
 };
 
-inline const TrackCodec *ResolveTrackCodec(const char *codec)
+inline const TrackCodec *resolveTrackCodec(const char *codec)
 {
-	if (!codec)
+	if (!codec) {
 		return nullptr;
-	if (strcmp(codec, "h264") == 0)
+	}
+	const std::string_view codecName{codec};
+	if (codecName == "h264") {
 		return &kCodecH264;
-	if (strcmp(codec, "hevc") == 0)
+	}
+	if (codecName == "hevc") {
 		return &kCodecH265;
-	if (strcmp(codec, "av1") == 0)
+	}
+	if (codecName == "av1") {
 		return &kCodecAv1;
-	if (strcmp(codec, "aac") == 0)
+	}
+	if (codecName == "aac") {
 		return &kCodecAac;
-	if (strcmp(codec, "opus") == 0)
+	}
+	if (codecName == "opus") {
 		return &kCodecOpus;
+	}
 	return nullptr;
 }

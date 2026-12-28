@@ -16,16 +16,17 @@ You should have received a copy of the GNU General Public License along
 with this program. If not, see <https://www.gnu.org/licenses/>
 */
 
+#include "MOQOutput.hpp"
+#include "MOQService.hpp"
+
 #include <obs-module.h>
-#include "moq-service.h"
-#include "moq-output.h"
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
 
 bool obs_module_load(void)
 {
-	register_moq_output();
-	register_moq_service();
+	registerMOQOutput();
+	registerMOQService();
 	return true;
 }
