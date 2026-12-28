@@ -20,7 +20,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs)
 
 find_package(libmoq5 REQUIRED COMPONENTS service)
 
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE moq::service moq::codec-signaling moq::cmaf-packager)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE moq::service moq::codec-signaling)
 
 if(ENABLE_FRONTEND_API)
   find_package(obs-frontend-api REQUIRED)
@@ -48,8 +48,6 @@ target_sources(
     src/MOQOutput.hpp
     src/Codec.hpp
     src/CodecSignaling.hpp
-    src/MOQCMAF.cpp
-    src/MOQCMAF.hpp
     src/MOQService.cpp
     src/MOQService.hpp
     src/ExtraCanvas.cpp
