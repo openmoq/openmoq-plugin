@@ -8,13 +8,13 @@ This is an OpenMOQ plugin for OBS that streams video over [MOQ](https://datatrac
 
 ## Installation
 
-Download the package for your platform from the [releases page](https://github.com/openmoq/openmoq-plugin/releases/latest), install it and restart OBS:
+Download the package for your platform from the [releases page](https://github.com/openmoq/openmoq-plugin/releases/latest) and restart OBS after installing it:
 
 * **Windows x64:** extract the `.zip` into `C:\ProgramData\obs-studio\plugins\`.
-* **macOS 12 or later:** run the universal `.pkg` installer.
+* **macOS 12 or later:** run the `.pkg` installer.
 * **Ubuntu 24.04 x86_64:** `sudo apt install ./<package>.deb`.
 
-Check [Required OBS version](#required-obs-version) first: the MOQ service cannot be selected in an OBS release that does not support services registered by plugins. To build the plugin yourself, see [Dependencies](#dependencies).
+See [Required OBS version](#required-obs-version) for the OBS build you need.
 
 ## Dependencies
 
@@ -25,14 +25,9 @@ Check [Required OBS version](#required-obs-version) first: the MOQ service canno
 
 ### Required OBS version
 
-Two OBS Studio changes affect how this plugin appears in **Settings -> Stream**:
+Selecting the MOQ service needs [obs-studio PR #12911](https://github.com/obsproject/obs-studio/pull/12911), which is merged into `master` and planned for OBS 33.2. Until then, build OBS Studio from `master`.
 
-| OBS Studio change | What it enables | Status |
-| --- | --- | --- |
-| [obsproject/obs-studio#12911](https://github.com/obsproject/obs-studio/pull/12911) | Selecting the MOQ service, and setting **Server** and **Stream Key** | Merged into `master`, planned for OBS 33.2 |
-| [openmoq/obs-studio#1](https://github.com/openmoq/obs-studio/pull/1) | The **Service Options** group, with the [service options](#service-options) of this plugin | Not merged into OBS yet |
-
-Until a release includes the first change, build OBS Studio from `master`. To set the service options as well, build it from the branch of the second one. Without it, the plugin streams with the default options.
+The [service options](#service-options) also need [openmoq/obs-studio PR #1](https://github.com/openmoq/obs-studio/pull/1). Without it, the plugin uses the defaults.
 
 ### Required libmoq revision
 
@@ -122,21 +117,12 @@ A stream key that is not in this form stops the output before it connects, and t
 
 ### Service options
 
-These options need an OBS build that shows them (see [Required OBS version](#required-obs-version)).
+* **Skip TLS certificate verification**: off by default. Only use it for testing, e.g. with a self-signed certificate.
+* **MoQ draft version**: **Automatic** (the default) negotiates the highest draft supported by both the plugin and the relay. Picking a draft forces it.
+* **MSF catalog version**: **Latest** (the default) publishes the newest MSF revision supported by the libmoq this plugin was built with.
+* **Additional canvases**: see below.
 
-#### Skip TLS certificate verification
-
-Accepts the relay's certificate without verifying it. Off by default. Use it only for testing, for example with a self-signed certificate.
-
-#### MoQ draft version
-
-**Automatic** (the default) negotiates the highest draft that both the plugin and the relay support. Picking a draft forces it.
-
-#### MSF catalog version
-
-**MSF catalog version** picks the MSF revision of the published catalog. **Latest** (the default) publishes the newest revision the libmoq this plugin was built with supports.
-
-#### Multitrack: publishing additional canvases
+### Multitrack: publishing additional canvases
 
 The MOQ service settings end with **Additional canvases**, a checkbox for every
 canvas OBS has registered.
