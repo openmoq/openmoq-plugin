@@ -4,7 +4,7 @@
 
 This is an OpenMOQ plugin for OBS that streams video over [MOQ](https://datatracker.ietf.org/wg/moq/about/), using [openmoq/moq5](https://github.com/openmoq/moq5) as the underlying protocol implementation.
 
-**This project is under active development.** It may contain bugs, and several features are still in progress or not yet implemented. See the [Roadmap](#roadmap) section below for what's currently missing.
+It supports H.264, HEVC and AV1 video, and AAC and Opus audio. MOQ is still an IETF draft, so the relay and the player need to support one of the MoQ drafts of the plugin: 16, 18 or 22.
 
 ## Installation
 
@@ -156,8 +156,15 @@ This plugin has been, and continues to be, tested using:
 
 ## Roadmap
 
-The plugin supports H.264, HEVC and AV1 video, and AAC and Opus audio. Planned next steps:
+Planned next steps:
 
 * Add support for AC-3 audio
 * Achieve a lower latency target
 
+## Reporting issues
+
+Report bugs and request features in [GitHub Issues](https://github.com/openmoq/openmoq-plugin/issues). For bugs, include the OBS version, the operating system, the relay you publish to and the OBS log (**Help -> Log Files**).
+
+## License
+
+GPL v2 or later, see [LICENSE](LICENSE).
