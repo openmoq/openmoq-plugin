@@ -127,6 +127,11 @@ obs_properties_t *MOQService::properties()
 }
 
 namespace {
+bool hasUserBframes(obs_data_t *videoSettings)
+{
+	return obs_data_has_user_value(videoSettings, "bf") || obs_data_has_user_value(videoSettings, "bframes");
+}
+
 void disableBframes(obs_data_t *videoSettings)
 {
 	obs_data_set_int(videoSettings, "bf", 0);
@@ -134,12 +139,12 @@ void disableBframes(obs_data_t *videoSettings)
 }
 } // namespace
 
-// todo: validate if we need custom encoder settings
 void MOQService::applyEncoderSettings(obs_data_t *videoSettings, obs_data_t *audioSettings)
 {
 	if (videoSettings) {
-		disableBframes(videoSettings);
-		//todo: check if this is needed
+		if (!hasUserBframes(videoSettings)) {
+			disableBframes(videoSettings);
+		}
 		obs_data_set_bool(videoSettings, "repeat_headers", true);
 		if (obs_data_get_int(videoSettings, "keyint_sec") == 0) {
 			obs_data_set_int(videoSettings, "keyint_sec", 2);
@@ -159,11 +164,14 @@ bool MOQService::initialize(obs_output_t *output)
 		return true;
 	}
 
+	OBSDataAutoRelease settings = obs_encoder_get_settings(venc);
 	OBSDataAutoRelease overrides = obs_data_create();
-	disableBframes(overrides);
+	if (!hasUserBframes(settings)) {
+		disableBframes(overrides);
+	}
 
 	const std::string_view encoderId{encId};
-	if (encoderId == "obs_x264") {
+	if (encoderId == "obs_x264" && !obs_data_has_user_value(settings, "tune")) {
 		obs_data_set_string(overrides, "tune", "zerolatency");
 	}
 
