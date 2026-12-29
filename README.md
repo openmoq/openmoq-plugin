@@ -4,20 +4,30 @@
 
 This is an OpenMOQ plugin for OBS that streams video over [MOQ](https://datatracker.ietf.org/wg/moq/about/), using [openmoq/moq5](https://github.com/openmoq/moq5) as the underlying protocol implementation.
 
-**This project is under active development.** It may contain bugs, and several features are still in progress or not yet implemented. See the [Roadmap](#roadmap) section below for what's currently missing.
+It supports H.264, HEVC and AV1 video, and AAC and Opus audio. MOQ is still an IETF draft, so the relay and the player need to support one of the MoQ drafts of the plugin: 16, 18 or 22.
+
+## Installation
+
+Download the package for your platform from the [releases page](https://github.com/openmoq/openmoq-plugin/releases/latest) and restart OBS after installing it:
+
+* **Windows x64:** extract the `.zip` into `C:\ProgramData\obs-studio\plugins\`.
+* **macOS 12 or later:** run the `.pkg` installer.
+* **Ubuntu 24.04 x86_64:** `sudo apt install ./<package>.deb`.
+
+See [Required OBS version](#required-obs-version) for the OBS build you need.
 
 ## Dependencies
 
 * [libmoq](https://github.com/openmoq/moq5) (openmoq/moq5), MOQ protocol implementation, built with the `service` component. See [Required libmoq revision](#required-libmoq-revision) below.
-* [OBS Studio fork with dynamic service registration](https://github.com/obsproject/obs-studio/pull/12911), required to use this plugin (see [Required OBS fork](#required-obs-fork) below).
+* OBS Studio with support for services registered by plugins (see [Required OBS version](#required-obs-version) below).
 * CMake 3.28+
 * A C++ compiler with C++17 support (GCC 13+, Clang, or MSVC)
 
-### Required OBS fork
+### Required OBS version
 
-To use this plugin, OBS Studio needs support for dynamically detecting services registered by plugins. That support is currently in review as [obs-studio PR #12911](https://github.com/obsproject/obs-studio/pull/12911), and is being considered for inclusion in the **v33.0** release (not guaranteed).
+Selecting the MOQ service needs [obs-studio PR #12911](https://github.com/obsproject/obs-studio/pull/12911), which is merged into `master` and planned for OBS 33.2. Until then, build OBS Studio from `master`.
 
-Until that PR is merged, you'll need to build OBS Studio from that PR's branch/fork to be able to select and configure this plugin's service from the OBS UI.
+The [service options](#service-options) also need [openmoq/obs-studio PR #1](https://github.com/openmoq/obs-studio/pull/1). Without it, the plugin uses the defaults.
 
 ### Required libmoq revision
 
@@ -25,7 +35,7 @@ The revision CI builds against is pinned in [`.github/scripts/.libmoq-version`](
 
 ### Building libmoq (openmoq/moq5)
 
-This plugin links against libmoq (openmoq/moq5) (`find_package(libmoq REQUIRED COMPONENTS service)`). libmoq must be built and installed on the system **before** configuring this plugin.
+This plugin links against libmoq (openmoq/moq5) (`find_package(libmoq5 REQUIRED COMPONENTS service)`). libmoq must be built and installed on the system **before** configuring this plugin.
 
 ```bash
 git clone https://github.com/openmoq/moq5.git
@@ -51,6 +61,8 @@ cmake -S . -B build \
   -DMOQ_BUILD_MEDIA_OBJECT=ON \
   -DMOQ_BUILD_ADAPTER_PICOQUIC=ON \
   -DMOQ_BUILD_PQ_THREADED=ON \
+  -DMOQ_BUILD_ADAPTER_PICO_WT=ON \
+  -DMOQ_BUILD_PICO_WT_MANAGED=ON \
   -DMOQ_BUILD_TESTS=OFF \
   -DCMAKE_INSTALL_PREFIX=/usr/local \
   -DMOQ_PICOQUIC_SOURCE_DIR="$(pwd)/.deps/picoquic-ci/picoquic" \
@@ -62,7 +74,7 @@ cmake --install build
 
 #### 2. Configure this plugin against libmoq
 
-Because libmoq was built in source-tree mode, anything that consumes it via `find_package(libmoq)`, including this plugin, re-triggers the same picoquic resolution (`libmoqConfig.cmake` calls `find_dependency(Picoquic)`). So this plugin's own configure needs the same two picoquic variables, **and** needs OBS's default warnings-as-errors disabled.
+Because libmoq was built in source-tree mode, anything that consumes it via `find_package(libmoq5)`, including this plugin, re-triggers the same picoquic resolution (`libmoq5Config.cmake` calls `find_dependency(Picoquic)`). So this plugin's own configure needs the same two picoquic variables, **and** needs OBS's default warnings-as-errors disabled.
 
 ```bash
 cmake -S . -B build \
@@ -79,8 +91,6 @@ CI does the same thing automatically: [`.github/scripts/build-libmoq`](.github/s
 
 On macOS the plugin is a universal binary, so libmoq and picotls are built for both `arm64` and `x86_64` in a single pass. OpenSSL cannot be built that way, its build system handles one architecture per tree, and neither obs-deps (mbedtls only) nor Homebrew (single-arch) ships a universal one, so [`.github/scripts/build-openssl-macos`](.github/scripts/build-openssl-macos) builds each slice separately and `lipo`s the static archives together. It runs before `build-libmoq` and exports `OPENSSL_ROOT_DIR`. OpenSSL is linked statically, so the plugin carries no Homebrew runtime dependency.
 
-The Windows job is disabled (`if: false`) until libmoq is built there too.
-
 #### Installing the built plugin
 
 Copy the resulting shared object into your OBS install's plugin directory, e.g.:
@@ -92,7 +102,7 @@ cp build/obs-moq.so </path/to/obs-install>/lib/x86_64-linux-gnu/obs-plugins/
 ## Usage
 
 1. Select the MOQ service in OBS's stream settings.
-2. In the **Server** field, enter the URL of the MOQ relay you want to publish to.
+2. In the **Server** field, enter the URL of the MOQ relay you want to publish to: `moqt://host:port` for raw QUIC, or `https://host:port/path` for WebTransport.
 3. In the **Stream Key** field, enter the MOQ namespace in MoQT's serialized name form (draft-ietf-moq-transport-18 §1.5): the namespace fields joined by a dash (`-`). The characters `a-z`, `A-Z`, `0-9` and `_` are written as themselves, and any other byte as `.` plus two lowercase hex digits.
 
 | Stream Key | Namespace sent |
@@ -101,12 +111,16 @@ cp build/obs-moq.so </path/to/obs-install>/lib/x86_64-linux-gnu/obs-plugins/
 | `example.2enet-live` | `["example.net", "live"]` |
 | `moq.2dtest-a` | `["moq-test", "a"]` |
 | `live/user123` | rejected: write `/` as `.2f` |
+| `live--user123` | rejected: fields cannot be empty |
 
 A stream key that is not in this form stops the output before it connects, and the OBS log says how to spell it.
 
-### MSF catalog version
+### Service options
 
-**MSF catalog version** picks the MSF revision of the published catalog. **Latest** (the default) publishes the newest revision the libmoq this plugin was built with supports.
+* **Skip TLS certificate verification**: off by default. Only use it for testing, e.g. with a self-signed certificate.
+* **MoQ draft version**: **Automatic** (the default) negotiates the highest draft supported by both the plugin and the relay. Picking a draft forces it.
+* **MSF catalog version**: **Latest** (the default) publishes the newest MSF revision supported by the libmoq this plugin was built with.
+* **Additional canvases**: see below.
 
 ### Multitrack: publishing additional canvases
 
@@ -140,11 +154,10 @@ This plugin has been, and continues to be, tested using:
 * [moqx](https://github.com/openmoq/moqx)
 * [moq-playa](https://github.com/openmoq/moq-playa)
 
-## Roadmap
+## Reporting issues
 
-The plugin currently only supports **H.264 video**. Planned next steps:
+Report bugs and request features in [GitHub Issues](https://github.com/openmoq/openmoq-plugin/issues). For bugs, include the OBS version, the operating system, the relay you publish to and the OBS log (**Help -> Log Files**).
 
-* Add support for audio tracks (AAC, Opus, AC-3)
-* Add support for other video/audio codecs (HEVC, AV1)
-* Achieve a lower latency target
+## License
 
+GPL v2 or later, see [LICENSE](LICENSE).
