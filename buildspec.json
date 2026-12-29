@@ -33,11 +33,11 @@
     },
     "platformConfig": {
         "macos": {
-            "bundleId": "com.example.obs-moq"
+            "bundleId": "org.openmoq.obs-moq"
         }
     },
     "name": "obs-moq",
-    "displayName": "MOQ Plugin for OBS",
+    "displayName": "MOQ Plugin",
     "version": "1.0.0",
     "author": "OpenMOQ",
     "website": "https://openmoq.org/",
