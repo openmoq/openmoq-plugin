@@ -117,23 +117,21 @@ bool MOQOutput::splitNamespace(std::string &error)
 	for (size_t i = 0; i <= streamKey_.size(); ++i) {
 		bool sep = (i == streamKey_.size()) || streamKey_[i] == '-';
 		if (sep) {
-			if (i > start) {
-				if (nsBytes_.size() == kMaxNamespaceFields) {
-					error = "more than " + std::to_string(kMaxNamespaceFields) + " fields";
-					return false;
-				}
-				size_t len = i - start;
-				if (!decodeNamespaceField(base + start, len, error)) {
-					return false;
-				}
-				nsBytes_.push_back({reinterpret_cast<const uint8_t *>(base + start), len});
+			if (i == start) {
+				error = "fields cannot be empty";
+				return false;
 			}
+			if (nsBytes_.size() == kMaxNamespaceFields) {
+				error = "more than " + std::to_string(kMaxNamespaceFields) + " fields";
+				return false;
+			}
+			size_t len = i - start;
+			if (!decodeNamespaceField(base + start, len, error)) {
+				return false;
+			}
+			nsBytes_.push_back({reinterpret_cast<const uint8_t *>(base + start), len});
 			start = i + 1;
 		}
-	}
-	if (nsBytes_.empty()) {
-		error = "no fields";
-		return false;
 	}
 	namespaceVal_.parts = nsBytes_.data();
 	namespaceVal_.count = nsBytes_.size();
@@ -232,16 +230,27 @@ bool MOQOutput::loadEndpointSettings(obs_service_t *service)
 	return true;
 }
 
-void MOQOutput::loadMsfSettings(obs_service_t *service)
+bool MOQOutput::loadMsfSettings(obs_service_t *service)
 {
 	OBSDataAutoRelease settings = obs_service_get_settings(service);
 	const std::string_view revisionName{obs_data_get_string(settings, kSettingMsfRevision)};
 	const std::vector<moq_msf_revision_t> revisions = supportedMsfRevisions();
+	if (revisionName.empty() || revisionName == kMsfRevisionLatest) {
+		msfRevision_ = revisions.front();
+		return true;
+	}
+
 	auto match = std::find_if(revisions.begin(), revisions.end(), [revisionName](moq_msf_revision_t revision) {
 		return std::string_view{moq_msf_revision_name(revision)} == revisionName;
 	});
 
-	msfRevision_ = match != revisions.end() ? *match : revisions.front();
+	if (match == revisions.end()) {
+		obs_output_set_last_error(output_, obs_module_text("Error.UnsupportedMsfRevision"));
+		return false;
+	}
+
+	msfRevision_ = *match;
+	return true;
 }
 
 namespace {
@@ -441,15 +450,23 @@ bool MOQOutput::resolveServiceConfig()
 		return false;
 	}
 
-	loadMsfSettings(service);
+	if (!loadMsfSettings(service)) {
+		return false;
+	}
 
 	const char *server = obs_service_get_connect_info(service, OBS_SERVICE_CONNECT_INFO_SERVER_URL);
 	if (server && *server) {
 		url_ = server;
-		blog(LOG_INFO, "[obs-moq] using URL from service: %s", url_.c_str());
 	} else {
 		blog(LOG_WARNING, "[obs-moq] no relay URL configured in the service");
 		obs_output_set_last_error(output_, obs_module_text("Error.NoURL"));
+		return false;
+	}
+
+	const std::string_view target = std::string_view{url_}.substr(0, url_.find('#'));
+	moq_url_t relay = {};
+	if (moq_url_parse({reinterpret_cast<const uint8_t *>(target.data()), target.size()}, &relay) != MOQ_OK) {
+		obs_output_set_last_error(output_, obs_module_text("Error.InvalidURL"));
 		return false;
 	}
 
