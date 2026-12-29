@@ -1,6 +1,6 @@
 The binary packages of this plugin include code from the projects below.
 
-libmoq        https://github.com/openmoq/moq5            Apache License 2.0
+libmoq5       https://github.com/openmoq/moq5            Apache License 2.0
 OpenSSL       https://github.com/openssl/openssl         Apache License 2.0
               (Windows and macOS packages only)
 picoquic      https://github.com/private-octopus/picoquic    MIT License
@@ -66,7 +66,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ==============================================================================
-Apache License 2.0: libmoq, OpenSSL
+Apache License 2.0: libmoq5, OpenSSL
 ==============================================================================
 
                                  Apache License
