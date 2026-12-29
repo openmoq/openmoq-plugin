@@ -154,12 +154,6 @@ This plugin has been, and continues to be, tested using:
 * [moqx](https://github.com/openmoq/moqx)
 * [moq-playa](https://github.com/openmoq/moq-playa)
 
-## Roadmap
-
-Planned next steps:
-
-* Achieve a lower latency target
-
 ## Reporting issues
 
 Report bugs and request features in [GitHub Issues](https://github.com/openmoq/openmoq-plugin/issues). For bugs, include the OBS version, the operating system, the relay you publish to and the OBS log (**Help -> Log Files**).
