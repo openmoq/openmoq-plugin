@@ -158,7 +158,6 @@ This plugin has been, and continues to be, tested using:
 
 Planned next steps:
 
-* Add support for AC-3 audio
 * Achieve a lower latency target
 
 ## Reporting issues
