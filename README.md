@@ -147,6 +147,44 @@ Each additional canvas uses a copy of the main video encoder, with the same
 settings and bitrate. OBS allows up to 10 video encoders per output, so at most
 9 additional canvases can be checked.
 
+### Common services
+
+A provider can list its own MOQ service in OBS, next to the generic MOQ one, by
+declaring it in [`data/services.json`](data/services.json):
+
+```json
+{
+	"services": [
+		{
+			"id": "example",
+			"name": "Example - MOQ",
+			"servers": [
+				{
+					"name": "Primary ingest server",
+					"url": "moqt://a.relay.example.com:443/moq"
+				},
+				{
+					"name": "Backup ingest server",
+					"url": "moqt://b.relay.example.com:443/moq"
+				}
+			],
+			"fixed_settings": {
+				"draft_version": 0,
+				"skip_tls_verify": false
+			}
+		}
+	]
+}
+```
+
+Each entry becomes a service named `name`, with the id `moq_<id>`.
+
+* `servers` are the relays the user picks from in the **Server** dropdown of the Stream page.
+* `fixed_settings` is optional. Each MOQ service setting listed in it, such
+  as `draft_version`, `msf_revision` or `skip_tls_verify`, is hidden from the
+  service settings and always applied with the given value. The settings not
+  listed stay visible and editable.
+
 ## Tested against
 
 This plugin has been, and continues to be, tested using:

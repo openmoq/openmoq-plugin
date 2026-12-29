@@ -27,6 +27,7 @@ std::vector<moq_msf_revision_t> supportedMsfRevisions();
 
 class MOQService {
 public:
+	std::string typeId;
 	std::string server;
 	std::string moqNamespace;
 
