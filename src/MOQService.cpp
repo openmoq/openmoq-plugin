@@ -3,6 +3,7 @@
 #include "ExtraCanvas.hpp"
 
 #include <obs.hpp>
+#include <util/util.hpp>
 
 #include <moq/session.h>
 
@@ -13,13 +14,34 @@
 const char *audioCodecs[] = {"aac", "opus", nullptr};
 const char *videoCodecs[] = {"h264", "hevc", "av1", nullptr};
 
-MOQService::MOQService(obs_data_t *settings, obs_service_t *service)
+namespace {
+struct CommonService {
+	std::string id;
+	std::string name;
+	std::string json;
+};
+
+std::vector<CommonService> commonServices;
+
+obs_data_t *findCommonService(std::string_view typeId)
+{
+	auto service{std::find_if(commonServices.begin(), commonServices.end(),
+				  [typeId](const CommonService &candidate) { return candidate.id == typeId; })};
+	return service == commonServices.end() ? nullptr : obs_data_create_from_json(service->json.c_str());
+}
+} // namespace
+
+MOQService::MOQService(obs_data_t *settings, obs_service_t *service) : typeId{obs_service_get_type(service)}
 {
 	update(settings);
 }
 
 void MOQService::update(obs_data_t *settings)
 {
+	OBSDataAutoRelease entry{findCommonService(typeId)};
+	OBSDataAutoRelease fixedSettings{obs_data_get_obj(entry, "fixed_settings")};
+	obs_data_apply(settings, fixedSettings);
+
 	server = obs_data_get_string(settings, kSettingServer);
 	moqNamespace = obs_data_get_string(settings, kSettingKey);
 }
@@ -202,6 +224,114 @@ bool MOQService::canTryToConnect()
 	return !server.empty();
 }
 
+namespace {
+bool isValidServer(obs_data_t *server)
+{
+	return *obs_data_get_string(server, "name") && *obs_data_get_string(server, "url");
+}
+
+bool hasValidServer(obs_data_t *entry)
+{
+	OBSDataArrayAutoRelease servers{obs_data_get_array(entry, "servers")};
+	for (size_t i{0}; i < obs_data_array_count(servers); i++) {
+		OBSDataAutoRelease server{obs_data_array_item(servers, i)};
+		if (isValidServer(server)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+obs_properties_t *commonServiceProperties(std::string_view typeId)
+{
+	obs_properties_t *props{MOQService::properties()};
+	OBSDataAutoRelease entry{findCommonService(typeId)};
+
+	OBSDataAutoRelease fixedSettings{obs_data_get_obj(entry, "fixed_settings")};
+	for (obs_data_item_t *item{obs_data_first(fixedSettings)}; item; obs_data_item_next(&item)) {
+		obs_properties_remove_by_name(props, obs_data_item_get_name(item));
+	}
+
+	obs_properties_remove_by_name(props, kSettingServer);
+	obs_property_t *serverList{obs_properties_add_list(props, kSettingServer, obs_module_text("Service.Server"),
+							   OBS_COMBO_TYPE_LIST, OBS_COMBO_FORMAT_STRING)};
+	OBSDataArrayAutoRelease servers{obs_data_get_array(entry, "servers")};
+	for (size_t i{0}; i < obs_data_array_count(servers); i++) {
+		OBSDataAutoRelease server{obs_data_array_item(servers, i)};
+		if (isValidServer(server)) {
+			obs_property_list_add_string(serverList, obs_data_get_string(server, "name"),
+						     obs_data_get_string(server, "url"));
+		}
+	}
+
+	return props;
+}
+
+bool isValidCommonService(obs_data_t *entry, size_t index)
+{
+	const std::string id{obs_data_get_string(entry, "id")};
+	const std::string name{obs_data_get_string(entry, "name")};
+	const std::string typeId{"moq_" + id};
+	if (name.empty()) {
+		blog(LOG_WARNING, "[obs-moq] services.json: service %zu has no name", index);
+		return false;
+	}
+	if (id.empty()) {
+		blog(LOG_WARNING, "[obs-moq] services.json: service '%s' has no id", name.c_str());
+		return false;
+	}
+	if (!hasValidServer(entry)) {
+		blog(LOG_WARNING, "[obs-moq] services.json: service '%s' has no servers", name.c_str());
+		return false;
+	}
+	const bool isDuplicate{obs_service_get_display_name(typeId.c_str()) ||
+			       std::any_of(commonServices.begin(), commonServices.end(),
+					   [&typeId, &name](const CommonService &service) {
+						   return service.id == typeId || service.name == name;
+					   })};
+	if (isDuplicate) {
+		blog(LOG_WARNING, "[obs-moq] services.json: service '%s' (id '%s') is already registered", name.c_str(),
+		     typeId.c_str());
+		return false;
+	}
+	return true;
+}
+
+void registerCommonServices(obs_service_info info)
+{
+	BPtr<char> path{obs_module_file("services.json")};
+	OBSDataAutoRelease root{obs_data_create_from_json_file(path)};
+	OBSDataArrayAutoRelease entries{obs_data_get_array(root, "services")};
+	if (!entries) {
+		blog(LOG_WARNING, "[obs-moq] services.json has no \"services\" list, no service loaded from it");
+		return;
+	}
+
+	for (size_t i{0}; i < obs_data_array_count(entries); i++) {
+		OBSDataAutoRelease entry{obs_data_array_item(entries, i)};
+		if (!isValidCommonService(entry, i)) {
+			continue;
+		}
+		commonServices.push_back({"moq_" + std::string{obs_data_get_string(entry, "id")},
+					  obs_data_get_string(entry, "name"), obs_data_get_json(entry)});
+	}
+
+	info.get_name = [](void *typeData) -> const char * {
+		return static_cast<CommonService *>(typeData)->name.c_str();
+	};
+	info.get_properties = [](void *data) -> obs_properties_t * {
+		return data ? commonServiceProperties(static_cast<MOQService *>(data)->typeId)
+			    : MOQService::properties();
+	};
+	for (CommonService &service : commonServices) {
+		info.id = service.id.c_str();
+		info.type_data = &service;
+		obs_register_service(&info);
+		blog(LOG_INFO, "[obs-moq] registered service '%s' from services.json", info.id);
+	}
+}
+} // namespace
+
 void registerMOQService()
 {
 	struct obs_service_info info = {};
@@ -256,4 +386,6 @@ void registerMOQService()
 
 	obs_register_service(&info);
 	blog(LOG_INFO, "[obs-moq] registered service '%s' (protocol MOQ -> output moq_output)", info.id);
+
+	registerCommonServices(info);
 }
