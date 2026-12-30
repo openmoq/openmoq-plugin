@@ -834,7 +834,8 @@ void MOQOutput::writeMediaObject(moq_media_track_t *track, struct encoder_packet
 	obj.presentation_time_us = ptsUs;
 	obj.decode_time_us = dtsUs;
 
-	const int64_t captureUs = static_cast<int64_t>(packet->sys_dts_usec) + epochOffsetUs_;
+	const int64_t captureUs =
+		static_cast<int64_t>(packet->sys_dts_usec) + epochOffsetUs_ + static_cast<int64_t>(ptsUs - dtsUs);
 	if (epochOffsetUs_ > 0 && captureUs > 0 && static_cast<uint64_t>(captureUs) <= MOQ_QUIC_VARINT_MAX) {
 		obj.has_capture_time = true;
 		obj.capture_time_us = static_cast<uint64_t>(captureUs);
