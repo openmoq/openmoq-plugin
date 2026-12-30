@@ -642,6 +642,11 @@ bool MOQOutput::connect()
 	scfg.drop_without_demand = true;
 	scfg.catalog_revision = msfRevision_;
 
+	const auto sinceEpoch{std::chrono::system_clock::now().time_since_epoch()};
+	scfg.has_initial_group_id = true;
+	scfg.initial_group_id =
+		static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(sinceEpoch).count());
+
 	moq_media_sender_callbacks_init_sized(&scfg.callbacks, sizeof(scfg.callbacks));
 	scfg.callbacks.ctx = this;
 	scfg.callbacks.on_ready = &MOQOutput::onReady;
