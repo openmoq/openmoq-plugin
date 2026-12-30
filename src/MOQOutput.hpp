@@ -88,7 +88,7 @@ private:
 	void releaseExtraVideo();
 	obs_encoder_group_t *createEncoderGroup();
 	bool loadEndpointSettings(obs_service_t *service);
-	void loadMsfSettings(obs_service_t *service);
+	bool loadMsfSettings(obs_service_t *service);
 	void resolveAudioGroupFrames(obs_encoder_t *aenc);
 	bool connect();
 	void destroySender();

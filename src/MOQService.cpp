@@ -22,7 +22,6 @@ void MOQService::update(obs_data_t *settings)
 {
 	server = obs_data_get_string(settings, kSettingServer);
 	moqNamespace = obs_data_get_string(settings, kSettingKey);
-	blog(LOG_DEBUG, "[obs-moq] service updated: server='%s' namespace='%s'", server.c_str(), moqNamespace.c_str());
 }
 
 void MOQService::defaults(obs_data_t *settings)
@@ -142,7 +141,9 @@ void MOQService::applyEncoderSettings(obs_data_t *videoSettings, obs_data_t *aud
 		disableBframes(videoSettings);
 		//todo: check if this is needed
 		obs_data_set_bool(videoSettings, "repeat_headers", true);
-		obs_data_set_int(videoSettings, "keyint_sec", 2);
+		if (obs_data_get_int(videoSettings, "keyint_sec") == 0) {
+			obs_data_set_int(videoSettings, "keyint_sec", 2);
+		}
 	}
 }
 
@@ -197,7 +198,7 @@ void registerMOQService()
 {
 	struct obs_service_info info = {};
 
-	info.id = "MOQ";
+	info.id = "moq_custom";
 	info.get_name = [](void *) -> const char * {
 		return obs_module_text("Service.Name");
 	};
